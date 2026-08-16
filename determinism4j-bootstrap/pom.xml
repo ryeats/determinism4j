@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd ">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.determinism4j</groupId>
+        <artifactId>determinism4j-parent</artifactId>
+        <version>0.1-SNAPSHOT</version>
+        <relativePath>../determinism4j-parent</relativePath>
+    </parent>
+
+    <artifactId>determinism4j-bootstrap</artifactId>
+
+    <name>Determinism4j Bootstrap</name>
+    <description>Bootstrap classes for instrumenting java JVM to be deterministic</description>
+    <url>${project.organization.url}#${project.artifactId}</url>
+
+    <properties>
+
+    </properties>
+
+    <dependencies>
+<!--        <dependency>-->
+<!--            <groupId>org.dst</groupId>-->
+<!--            <artifactId>java-dst</artifactId>-->
+<!--            <version>0.1-SNAPSHOT</version>-->
+<!--            <scope>compile</scope>-->
+<!--        </dependency>-->
+
+        <!-- agent -->
+<!--        <dependency>-->
+<!--            <groupId>net.bytebuddy</groupId>-->
+<!--            <artifactId>byte-buddy</artifactId>-->
+<!--            <version>1.17.6</version>-->
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>net.bytebuddy</groupId>-->
+<!--            <artifactId>byte-buddy-agent</artifactId>-->
+<!--            <version>1.17.6</version>-->
+<!--        </dependency>-->
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm</artifactId>
+            <version>9.9</version>
+        </dependency>
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-util</artifactId>
+            <version>9.9</version>
+        </dependency>
+        <!--        <dependency>-->
+<!--            <groupId>org.ow2.asm</groupId>-->
+<!--            <artifactId>asm-tree</artifactId>-->
+<!--            <version>9.8</version>-->
+<!--        </dependency>-->
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-commons</artifactId>
+            <version>9.9</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>6.0.2</version>
+            <scope>test</scope>
+        </dependency>
+        <!--        <dependency>-->
+<!--            <groupId>org.ow2.asm</groupId>-->
+<!--            <artifactId>asm-util</artifactId>-->
+<!--            <version>9.8</version>-->
+<!--        </dependency>-->
+
+    </dependencies>
+
+
+
+</project>

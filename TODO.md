@@ -1,0 +1,47 @@
+This is a list of what I believe remains to be instrumented fpr deterministic simulation covering Time, IO, Random, and Thread execution ordering determinism.
+
+Time:
+- [X] System.currentTimeMillis - replace with the simulations clock
+- [X] System.nanoTime - replace with the simulations clock
+- [X] Instant.now() - replace with the simulations clock
+- [ ] VM.getNanoTimeAdjustment() 
+- [ ] Calendar, Date
+- [ ] Clock.systemDefaultZone(), Clock.system(zone): LocalDate.now(), LocalTime.now(), LocalDateTime.now(), ZoneDateTime.now()
+
+VirtualThread:
+- [X] VirtualThread.scheduler field initialized with the simulations deterministic scheduler instead of default ForkJoinPool
+- [X] VirtualThread.<init> Prevent static block from starting VirtualThread-unblocker thread
+- [X] VirtualThread.schedule(...) send calls to DelayedTaskSchedulers.schedule to the simulations ScheduledExecutorService
+
+Random:
+- [X] new Random(...) - replace all instantiations with the simulations single instance
+- [ ] new SecureRandom(...) - Instrument with SecureRandomSpi
+- [ ] ThreadLocalRandom
+- [ ] RandomGeneratorFactory
+
+Executors & Threads:
+- [x] Executors.defaultThreadFactory() - virtual thread ThreadFactory
+- [x] Thread.ofVirtual().scheduler - initialize field with the simulations deterministic scheduler #TODO this currently is initialized extremely late 
+- [ ] Thread.ofPlatform()
+- [ ] new Thread(...)
+- [ ] ForkJoinPool, .stream().parallel() and anything that extends Thread
+- [ ] Timer
+
+java.nio:
+- [ ] SocketImpl - extending Socket to make an in memory network
+- [ ] FileSystem - JimFS or https://github.com/marschall/memoryfilesystem
+- [ ] SelectorProvider or higher level equivalent - In Memory Netty LocalServerChannel,LocalChannel, LocalIoHandler.newFactory()
+
+ImmutableCollections:
+- [ ] SALT32L, REVERSE
+
+volatile:
+- [ ] volatile fields - add Thread.yield() before or after
+
+node partitioned:
+- [ ] file system 
+- [ ] network loopback and localhost
+- [ ] clock skew
+- [ ] class loader
+
+NOTE: Native calls, ThreadLocals and anything that extends Thread will not be able to use this simulation. However, I am hopeful that they will not actually impact the utility of this endeavor.
