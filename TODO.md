@@ -39,9 +39,9 @@ volatile:
 - [ ] volatile fields - add Thread.yield() before or after
 
 node partitioned:
-- [ ] file system 
+- [ ] file system - Use ScopedValue to set the node filesystem?
+- [ ] clock skew - Use ScopedValue to set the skew for a simulated node?
 - [ ] network loopback and localhost
-- [ ] clock skew
 - [ ] class loader
 
 NOTE: Native calls, ThreadLocals and anything that extends Thread will not be able to use this simulation. However, I am hopeful that they will not actually impact the utility of this endeavor.

@@ -59,6 +59,7 @@ class AgentSimulationTest {
   {
 
   }
+
   @Test
   void simpleSimulationStart() throws IOException {
 
@@ -87,14 +88,14 @@ class AgentSimulationTest {
       executorService.submit(() -> contentiousTestMethod("e"));
 
       AgentSimulation.start(Duration.ofSeconds(60), execFingerPrint);
-      if (AgentSimulation.wasNonDeterminismDetected()) {
+      if (AgentSimulation.stepNonDeterminismWasDetected()>=0) {
         // Non-deterministic
-        System.out.print("ND ");
+        System.out.print("ND"+AgentSimulation.stepNonDeterminismWasDetected()+"\t");
       } else {
         execFingerPrint = AgentSimulation.getStepWorkLog();
       }
       System.out.print(LOG);
-      System.out.println(" " + AgentSimulation.getStepWorkLog());
+      System.out.println("\t" + AgentSimulation.getStepWorkLog());
       LOG = new StringBuffer();
       LOCK = new ReentrantLock();
     }

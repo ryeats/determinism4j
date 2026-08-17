@@ -47,7 +47,7 @@ public class AgentSimulation {
 
   private static StringBuffer stepWorkLog = new StringBuffer();
   private static String previousWorkLog;
-  private static boolean nonDeterminismDetected;
+  private static int nonDeterminismDetected=-1;
   private static final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
   private static Duration duration;
   private static final List<Future<?>> testTasks = new ArrayList<>();
@@ -118,7 +118,7 @@ public class AgentSimulation {
     SimulationThreads.reset();
     SimulationRandom.reset();
     stepWorkLog = new StringBuffer();
-    nonDeterminismDetected=false;
+    nonDeterminismDetected=-1;
   }
 
 
@@ -190,8 +190,8 @@ public class AgentSimulation {
       stepWorkLog.append(size);
       int pick = SimulationRandom.RANDOM.nextInt(size);
       if (previousWorkLog != null) {
-        if (!previousWorkLog.startsWith(stepWorkLog.toString())) {
-          nonDeterminismDetected = true;
+        if (nonDeterminismDetected<0 && !previousWorkLog.startsWith(stepWorkLog.toString())) {
+          nonDeterminismDetected = stepWorkLog.length();
         }
       }
       Runnable task = SimulationThreads.WORK_QUEUE.remove(pick);
@@ -233,7 +233,7 @@ public class AgentSimulation {
     return SimulationRandom.getSimulationSeed();
   }
 
-  public static boolean wasNonDeterminismDetected() {
+  public static int stepNonDeterminismWasDetected() {
     return nonDeterminismDetected;
   }
 

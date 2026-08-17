@@ -36,6 +36,8 @@ import java.io.InputStream;
 import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
 import java.security.ProtectionDomain;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
@@ -43,6 +45,8 @@ import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 
 public class SimulationInstrumentationAgent implements ClassFileTransformer {
+  private static final StringBuffer STRING_BUFFER = new StringBuffer();
+
   public static void premain(String agentArgs, Instrumentation inst) {
     try {
 
@@ -122,6 +126,10 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
         }
       }
     }
+    // For debugging purposes
+//    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+//      System.out.println(STRING_BUFFER);
+//    }));
   }
 
   public static void agentmain(String agentArgs, Instrumentation inst) {
@@ -149,8 +157,11 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     //      PrintWriter pw = new PrintWriter(System.err);
     //      cv = new TraceClassVisitor(cw, new Textifier(), pw);
     //    }
-    cv = new SimulationInstrumenatorVisitor(cv);
-    cr.accept(cv, ClassReader.EXPAND_FRAMES);
+    SimulationInstrumenatorVisitor simulationInstrumenatorVisitor = new SimulationInstrumenatorVisitor(cv);
+    cr.accept(simulationInstrumenatorVisitor, ClassReader.EXPAND_FRAMES);
+    if(!simulationInstrumenatorVisitor.getChanges().isEmpty()) {
+      STRING_BUFFER.append(simulationInstrumenatorVisitor.getClassName() + ": " + simulationInstrumenatorVisitor.getChanges() + "\n");
+    }
     return cw.toByteArray();
   }
 
@@ -174,6 +185,16 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     private final Method getRandom;
     private final Method executor;
     private String className = "";
+    private final List<String> changes = new ArrayList<>();
+    public String getClassName()
+    {
+      return className;
+    }
+
+    public List<String> getChanges()
+    {
+      return changes;
+    }
 
     public SimulationInstrumenatorVisitor(ClassVisitor cv) {
       super(Opcodes.ASM9, cv);
@@ -234,6 +255,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
                 && "()V".equals(descriptor)) {
 
               super.visitInsn(Opcodes.POP);
+              changes.add("stop-unblocker");
               return; // Skip visiting the actual instruction
             }
 
@@ -249,7 +271,6 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
           //          protected void onMethodExit(int opcode) {
           protected void onMethodEnter() {
             // Ensure the constructor executes successfully before injecting field injection
-            //            if (opcode != ATHROW) {
             loadThis();
             invokeStatic(SIM_THREADS_CLASS, executor);
 
@@ -258,7 +279,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
                 "java/lang/ThreadBuilders$VirtualThreadBuilder",
                 "scheduler",
                 "Ljava/util/concurrent/Executor;");
-            //            }
+            changes.add("vthread-scheduler-field");
           }
         };
       }
@@ -290,17 +311,22 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
             int opcode, String owner, String name, String descriptor, boolean isInterface) {
           if ("java/lang/System".equals(owner) && "nanoTime".equals(name)) {
             invokeStatic(TIME_CLASS, onNanoTime);
+            changes.add("sys-nano-time");
           } else if ("java/lang/System".equals(owner) && "currentTimeMillis".equals(name)) {
             invokeStatic(TIME_CLASS, onCurrentMillis);
+            changes.add("sys-current-time");
           } else if ("java/time/Instant".equals(owner) && "now".equals(name)) {
             invokeStatic(TIME_CLASS, onInstantNow);
+            changes.add("instant-now");
           } else if ("java/lang/VirtualThread$DelayedTaskSchedulers".equals(owner)
               && "schedule".equals(name)) {
             invokeStatic(SIM_THREADS_CLASS, schedule);
+            changes.add("vthread-schedule-call");
           } else if ("java/lang/VirtualThread".equals(owner) && "afterYield".equals(name)) {
             super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
             loadThis();
             invokeStatic(SIM_THREADS_CLASS, afterYieldHook);
+            changes.add("after-yield-hook");
           } else if (replacingRandom
               && opcode == Opcodes.INVOKESPECIAL
               && owner.equals("java/util/Random")
@@ -317,11 +343,13 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
             // replace with our single instance of random
             invokeStatic(Type.getType(SimulationRandom.class), getRandom);
             replacingRandom = false;
+            changes.add("random");
           } else if ("java/util/concurrent/Executors".equals(owner)
               && "defaultThreadFactory".equals(name)) {
             // Replace with: Thread.ofVirtual().factory()
             invokeStatic(THREAD_CLASS, ofVirtual);
             invokeInterface(OF_VIRTUAL_CLASS, factory);
+            changes.add("default-thread-factory");
           } else {
             super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
           }
