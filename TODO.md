@@ -1,5 +1,8 @@
 This is a list of what I believe remains to be instrumented fpr deterministic simulation covering Time, IO, Random, and Thread execution ordering determinism.
 
+Bugs:
+- [ ] ScheduledExecutorService hang on shutdown sometimes, seems to not affect other types of pooled threads
+
 Time:
 - [X] System.currentTimeMillis - replace with the simulations clock
 - [X] System.nanoTime - replace with the simulations clock

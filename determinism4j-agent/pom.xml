@@ -20,29 +20,6 @@
     </properties>
 
     <dependencies>
-<!--        <dependency>-->
-<!--            <groupId>org.dst</groupId>-->
-<!--            <artifactId>java-dst</artifactId>-->
-<!--            <version>0.1-SNAPSHOT</version>-->
-<!--            <scope>compile</scope>-->
-<!--        </dependency>-->
-
-        <!-- agent -->
-<!--        <dependency>-->
-<!--            <groupId>net.bytebuddy</groupId>-->
-<!--            <artifactId>byte-buddy</artifactId>-->
-<!--            <version>1.17.6</version>-->
-<!--        </dependency>-->
-<!--        <dependency>-->
-<!--            <groupId>net.bytebuddy</groupId>-->
-<!--            <artifactId>byte-buddy-agent</artifactId>-->
-<!--            <version>1.17.6</version>-->
-<!--        </dependency>-->
-<!--        <dependency>-->
-<!--            <groupId>org.determinism4j</groupId>-->
-<!--            <artifactId>determinism4j-bootstrap</artifactId>-->
-<!--            <version>${project.version}</version>-->
-<!--        </dependency>-->
         <dependency>
             <groupId>org.ow2.asm</groupId>
             <artifactId>asm</artifactId>
@@ -51,11 +28,6 @@
             <groupId>org.ow2.asm</groupId>
             <artifactId>asm-util</artifactId>
         </dependency>
-        <!--        <dependency>-->
-<!--            <groupId>org.ow2.asm</groupId>-->
-<!--            <artifactId>asm-tree</artifactId>-->
-<!--            <version>9.8</version>-->
-<!--        </dependency>-->
         <dependency>
             <groupId>org.ow2.asm</groupId>
             <artifactId>asm-commons</artifactId>
@@ -88,16 +60,6 @@
             <version>2.8.2</version>
             <scope>test</scope>
         </dependency>
-<!--        <dependency>-->
-<!--            <groupId>org.determinism4j</groupId>-->
-<!--            <artifactId>determinism4j-api</artifactId>-->
-<!--            <version>0.1-SNAPSHOT</version>-->
-<!--        </dependency>-->
-        <!--        <dependency>-->
-<!--            <groupId>org.ow2.asm</groupId>-->
-<!--            <artifactId>asm-util</artifactId>-->
-<!--            <version>9.8</version>-->
-<!--        </dependency>-->
 
     </dependencies>
 
@@ -150,21 +112,11 @@
                 <executions>
                     <execution>
                         <id>default-test</id>
-                        <phase>none</phase>
-                    </execution>
-                    <execution>
-                        <id>test-agent</id>
                         <phase>integration-test</phase>
-                        <goals>
-                            <goal>test</goal>
-                        </goals>
                     </execution>
                 </executions>
                 <!-- Always use version 3.0.0+ for JUnit 6 support -->
                 <configuration>
-                    <!-- Define your JVM arguments here -->
-<!--                    -Xbootclasspath/a:"@{org.determinism4j:determinism4j-bootstrap:jar}"-->
-<!--                    -Xbootclasspath/a:./target/${project.build.finalName}.jar-->
                     <argLine>
                         --add-opens java.base/java.util=ALL-UNNAMED
                         --add-opens java.base/java.lang=ALL-UNNAMED

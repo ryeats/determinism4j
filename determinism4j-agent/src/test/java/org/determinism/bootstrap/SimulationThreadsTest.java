@@ -281,7 +281,7 @@ class SimulationThreadsTest {
   {
     //TODO some test is not unblocking all threads
     int initialBlockedThreadsCount = SimulationThreads.blockedThreadCount();
-    System.out.println("Starting blocked:"+SimulationThreads.blockedThreadCount());
+//    System.out.println("Starting blocked:"+SimulationThreads.blockedThreadCount());
     Object lock = new Object();
     ThreadFactory tf = Thread.ofVirtual().factory();
     ExecutorService executorService = Executors.newThreadPerTaskExecutor(tf);

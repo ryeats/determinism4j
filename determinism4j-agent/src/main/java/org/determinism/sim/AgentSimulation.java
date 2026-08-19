@@ -114,8 +114,8 @@ public class AgentSimulation {
 
   public static void reset()
   {
-    SimulationTime.reset();
     SimulationThreads.reset();
+    SimulationTime.reset();
     SimulationRandom.reset();
     stepWorkLog = new StringBuffer();
     nonDeterminismDetected=-1;

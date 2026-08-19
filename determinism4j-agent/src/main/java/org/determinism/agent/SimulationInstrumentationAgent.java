@@ -45,7 +45,6 @@ import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 
 public class SimulationInstrumentationAgent implements ClassFileTransformer {
-  private static final StringBuffer STRING_BUFFER = new StringBuffer();
 
   public static void premain(String agentArgs, Instrumentation inst) {
     try {
@@ -126,10 +125,6 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
         }
       }
     }
-    // For debugging purposes
-//    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-//      System.out.println(STRING_BUFFER);
-//    }));
   }
 
   public static void agentmain(String agentArgs, Instrumentation inst) {
@@ -159,9 +154,10 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     //    }
     SimulationInstrumenatorVisitor simulationInstrumenatorVisitor = new SimulationInstrumenatorVisitor(cv);
     cr.accept(simulationInstrumenatorVisitor, ClassReader.EXPAND_FRAMES);
-    if(!simulationInstrumenatorVisitor.getChanges().isEmpty()) {
-      STRING_BUFFER.append(simulationInstrumenatorVisitor.getClassName() + ": " + simulationInstrumenatorVisitor.getChanges() + "\n");
-    }
+    // For debugging purposes
+//    if(!simulationInstrumenatorVisitor.getChanges().isEmpty() || className.startsWith("org/determinism")) {
+//      System.err.println(simulationInstrumenatorVisitor.getClassName() + ": " + simulationInstrumenatorVisitor.getChanges());
+//    }
     return cw.toByteArray();
   }
 
@@ -237,7 +233,10 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     public MethodVisitor visitMethod(
         int access, String name, String descriptor, String signature, String[] exceptions) {
       MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
-      if (className.equals("org/determinism/bootstrap/SimulationRandom") || className.equals("org/determinism/bootstrap/SimulationTime") || className.equals("org/determinism/bootstrap/SimulationThreads")) {
+      if (className.equals("org/determinism/bootstrap/SimulationRandom") ||
+          className.equals("org/determinism/bootstrap/SimulationTime") ||
+          className.equals("org/determinism/bootstrap/SimulationThreads") ||
+          className.startsWith("org/apache/maven/surefire")) {
         return mv;
       }
       // Prevent VirtualThread-unblocker thread from being started

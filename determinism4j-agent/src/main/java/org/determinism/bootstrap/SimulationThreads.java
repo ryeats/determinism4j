@@ -102,11 +102,11 @@ public class SimulationThreads implements Executor {
   }
 
   public static void reset() {
-    WORK_QUEUE.clear();
     BLOCKED_THREADS.forEach(Thread::interrupt);
     BLOCKED_THREADS.clear();
     DELAYED_QUEUE.forEach((future)->future.cancel(true));
     DELAYED_QUEUE.clear();
+    WORK_QUEUE.clear();
   }
 
   @Override

@@ -47,6 +47,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import static java.nio.file.StandardOpenOption.CREATE;
 import static java.nio.file.StandardOpenOption.DELETE_ON_CLOSE;
 import static java.nio.file.StandardOpenOption.WRITE;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class AgentSimulationTest {
   private static StringBuffer LOG = new StringBuffer();
@@ -57,7 +58,18 @@ class AgentSimulationTest {
   @Test
   void scheduledExecutorServiceShutdown()
   {
-
+//    ThreadFactory tf = Executors.defaultThreadFactory();
+//    //    ThreadFactory tf = Thread.ofVirtual().factory();
+//    try (ScheduledExecutorService es = Executors.newSingleThreadScheduledExecutor(tf)) {
+//      es.schedule(
+//              () -> {
+//                LOG.append(id);
+//              },
+//              1,
+//              TimeUnit.SECONDS);
+//      es.shutdown();
+//      es.awaitTermination(1000, TimeUnit.SECONDS);
+//    }
   }
 
   @Test
@@ -98,6 +110,7 @@ class AgentSimulationTest {
       System.out.println("\t" + AgentSimulation.getStepWorkLog());
       LOG = new StringBuffer();
       LOCK = new ReentrantLock();
+      assertThat(AgentSimulation.stepNonDeterminismWasDetected()).isLessThan(0);
     }
   }
 
@@ -144,7 +157,7 @@ class AgentSimulationTest {
 //      synchronousFileIO(i++);
 //      LOG.append(id);
 
-      // TODO this is dependent finky/broken likely due boot class or instrumentation order
+      // TODO this is finky/broken not releasing resource?
 //      spawnScheduledThread(i++);
 //      LOG.append(id);
 
@@ -161,7 +174,7 @@ class AgentSimulationTest {
       //      nettyAsyncLocalNetworkIO(i++);
       //      LOG.append(id);
 
-      // TODO sensitive to classloader timing if instrumenting  Executors.defaultThreadFactory and
+            // TODO this is finky/broken not releasing resource?
       // Thread.ofVirtual.threadFactory
 //      asyncFileWrite(i++);
 //      LOG.append(id);
