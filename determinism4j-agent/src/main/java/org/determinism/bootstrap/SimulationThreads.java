@@ -15,6 +15,11 @@
  */
 package org.determinism.bootstrap;
 
+import static java.lang.Thread.State.BLOCKED;
+import static java.lang.Thread.State.TIMED_WAITING;
+import static java.lang.Thread.State.WAITING;
+import static java.util.concurrent.TimeUnit.NANOSECONDS;
+
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -24,18 +29,13 @@ import java.util.concurrent.Future;
 import java.util.concurrent.RunnableScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-import static java.lang.Thread.State.BLOCKED;
-import static java.lang.Thread.State.TIMED_WAITING;
-import static java.lang.Thread.State.WAITING;
-import static java.util.concurrent.TimeUnit.NANOSECONDS;
-
 public class SimulationThreads implements Executor {
   private static final long MAX_NANOS = (Long.MAX_VALUE >>> 1) - 1;
   public static final List<Thread> BLOCKED_THREADS = threadListInstance();
   public static final List<Runnable> WORK_QUEUE = workQueueInstance();
   public static final Executor EXECUTOR = new SimulationThreads();
-  public static final PriorityQueue<RunnableScheduledFuture<Void>> DELAYED_QUEUE = delayedQueueInstance();
-
+  public static final PriorityQueue<RunnableScheduledFuture<Void>> DELAYED_QUEUE =
+      delayedQueueInstance();
 
   private static List<Thread> threadListInstance() {
     // There are multiple versions of this class loaded, but we only want one instance of TIME
@@ -71,7 +71,7 @@ public class SimulationThreads implements Executor {
     return new ArrayList<>();
   }
 
-  private static PriorityQueue<RunnableScheduledFuture<Void>>  delayedQueueInstance() {
+  private static PriorityQueue<RunnableScheduledFuture<Void>> delayedQueueInstance() {
     // There are multiple versions of this class loaded, but we only want one instance of TIME
     // If this is being called by the boot classloader
     if (SimulationThreads.class.getClassLoader() == null) {
@@ -81,7 +81,8 @@ public class SimulationThreads implements Executor {
     // classloader one.
     try {
       Class<?> bootClazz = Class.forName(SimulationThreads.class.getCanonicalName(), true, null);
-      return (PriorityQueue<RunnableScheduledFuture<Void>> ) bootClazz.getField("DELAYED_QUEUE").get(null);
+      return (PriorityQueue<RunnableScheduledFuture<Void>>)
+          bootClazz.getField("DELAYED_QUEUE").get(null);
     } catch (ClassNotFoundException | IllegalAccessException | NoSuchFieldException e) {
       //      e.printStackTrace();
     }
@@ -95,32 +96,29 @@ public class SimulationThreads implements Executor {
   public static void afterYieldHook(Object virtualThread) {
     Thread thread = (Thread) virtualThread;
     if (thread.getState().equals(WAITING)
-            || thread.getState().equals(BLOCKED)
-            || thread.getState().equals(TIMED_WAITING)) {
-      BLOCKED_THREADS.add((Thread)virtualThread);
+        || thread.getState().equals(BLOCKED)
+        || thread.getState().equals(TIMED_WAITING)) {
+      BLOCKED_THREADS.add((Thread) virtualThread);
     }
   }
 
   public static void reset() {
     BLOCKED_THREADS.forEach(Thread::interrupt);
     BLOCKED_THREADS.clear();
-    DELAYED_QUEUE.forEach((future)->future.cancel(true));
+    DELAYED_QUEUE.forEach((future) -> future.cancel(true));
     DELAYED_QUEUE.clear();
     WORK_QUEUE.clear();
   }
 
   @Override
   public void execute(Runnable command) {
-    if (command!=null) {
+    if (command != null) {
       WORK_QUEUE.add(command);
     }
   }
 
-
-
   public static Future<?> schedule(Runnable command, long delay, TimeUnit unit) {
-    DelayedTask task =
-            new DelayedTask(command, triggerTime(delay, unit));
+    DelayedTask task = new DelayedTask(command, triggerTime(delay, unit));
     if (task.getDelay(NANOSECONDS) == 0) {
       EXECUTOR.execute(task);
     } else {
@@ -129,37 +127,29 @@ public class SimulationThreads implements Executor {
     return task;
   }
 
-  /**
-   * Returns the nanoTime-based trigger time of a delayed action.
-   */
+  /** Returns the nanoTime-based trigger time of a delayed action. */
   private static long triggerTime(long delay, TimeUnit unit) {
     return triggerTime(unit.toNanos((delay < 0) ? 0 : delay));
   }
 
-  /**
-   * Returns the nanoTime-based trigger time of a delayed action.
-   */
+  /** Returns the nanoTime-based trigger time of a delayed action. */
   private static long triggerTime(long delay) {
     return SimulationTime.onNanoTime() + Math.min(delay, MAX_NANOS);
   }
 
-  public static int blockedThreadCount()
-  {
+  public static int blockedThreadCount() {
     return BLOCKED_THREADS.size();
   }
 
-  public static int workingThreadCount()
-  {
+  public static int workingThreadCount() {
     return WORK_QUEUE.size();
   }
 
-  public static int delayedThreadCount()
-  {
+  public static int delayedThreadCount() {
     return DELAYED_QUEUE.size();
   }
 
-  public static int threadCount()
-  {
-    return delayedThreadCount()+workingThreadCount()+blockedThreadCount();
+  public static int threadCount() {
+    return delayedThreadCount() + workingThreadCount() + blockedThreadCount();
   }
 }

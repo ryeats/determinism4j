@@ -15,9 +15,9 @@
  */
 package org.determinism.sim;
 
-import org.determinism.bootstrap.SimulationRandom;
-import org.determinism.bootstrap.SimulationThreads;
-import org.determinism.bootstrap.SimulationTime;
+import static java.lang.Thread.State.BLOCKED;
+import static java.lang.Thread.State.TIMED_WAITING;
+import static java.lang.Thread.State.WAITING;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -33,22 +33,23 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-
-import static java.lang.Thread.State.BLOCKED;
-import static java.lang.Thread.State.TIMED_WAITING;
-import static java.lang.Thread.State.WAITING;
+import org.determinism.bootstrap.SimulationRandom;
+import org.determinism.bootstrap.SimulationThreads;
+import org.determinism.bootstrap.SimulationTime;
 
 public class AgentSimulation {
   private static final Class<?> VIRTUAL_THREAD_CLASS;
   private static final Method VIRTUAL_THREAD_UNBLOCK;
   private static final Method COMPARE_AND_SET_ON_WAITING_LIST;
   private static final Field ON_WAITING_LIST;
-  private static final ExecutorService EXECUTOR_SERVICE = Executors.newVirtualThreadPerTaskExecutor();
+  private static final ExecutorService EXECUTOR_SERVICE =
+      Executors.newVirtualThreadPerTaskExecutor();
 
   private static StringBuffer stepWorkLog = new StringBuffer();
   private static String previousWorkLog;
-  private static int nonDeterminismDetected=-1;
-  private static final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+  private static int nonDeterminismDetected = -1;
+  private static final ScheduledExecutorService scheduler =
+      Executors.newSingleThreadScheduledExecutor();
   private static Duration duration;
   private static final List<Future<?>> testTasks = new ArrayList<>();
   private static Supplier<Boolean> stateChecker = null;
@@ -62,8 +63,8 @@ public class AgentSimulation {
       VIRTUAL_THREAD_UNBLOCK = virtualThreadUnblock;
 
       Method compareAndSetOnWaitingList =
-              VIRTUAL_THREAD_CLASS.getDeclaredMethod(
-                      "compareAndSetOnWaitingList", boolean.class, boolean.class);
+          VIRTUAL_THREAD_CLASS.getDeclaredMethod(
+              "compareAndSetOnWaitingList", boolean.class, boolean.class);
       compareAndSetOnWaitingList.setAccessible(true);
       COMPARE_AND_SET_ON_WAITING_LIST = compareAndSetOnWaitingList;
 
@@ -99,12 +100,10 @@ public class AgentSimulation {
     }
   }
 
-
-  private AgentSimulation() {
-  }
+  private AgentSimulation() {}
 
   public static void start(Duration simulationTimeDuration, String previousWorkLog) {
-//    AgentSimulation.reset();
+    //    AgentSimulation.reset();
     AgentSimulation.previousWorkLog = previousWorkLog;
     AgentSimulation.duration = simulationTimeDuration;
     endTime = SimulationTime.TIME.get() + duration.toMillis();
@@ -112,15 +111,13 @@ public class AgentSimulation {
     loop();
   }
 
-  public static void reset()
-  {
+  public static void reset() {
     SimulationThreads.reset();
     SimulationTime.reset();
     SimulationRandom.reset();
     stepWorkLog = new StringBuffer();
-    nonDeterminismDetected=-1;
+    nonDeterminismDetected = -1;
   }
-
 
   private static void tick() {
     SimulationTime.TIME.addAndGet(1000);
@@ -154,10 +151,9 @@ public class AgentSimulation {
       Thread thread = iter.next();
       // TODO virtual thread state of BLOCKING or BLOCKED is equivalent to Thread.getState()?
       if (thread.getState().equals(WAITING)
-              || thread.getState().equals(BLOCKED)
-              || thread.getState().equals(TIMED_WAITING)) {
-        if (isOnWaitingList(thread)
-                && compareAndSetOnWaitingList(thread, true, false)) {
+          || thread.getState().equals(BLOCKED)
+          || thread.getState().equals(TIMED_WAITING)) {
+        if (isOnWaitingList(thread) && compareAndSetOnWaitingList(thread, true, false)) {
           unblock(thread);
         }
       } else {
@@ -167,15 +163,15 @@ public class AgentSimulation {
   }
 
   public static void checkDelayQueue() {
-    //TODO probably should do peek instead
+    // TODO probably should do peek instead
     SimulationThreads.DELAYED_QUEUE.removeIf(
-            scheduledFuture -> {
-              boolean remove = scheduledFuture.getDelay(TimeUnit.MILLISECONDS)<=0;
-              if (remove) {
-                EXECUTOR_SERVICE.submit(scheduledFuture);
-              }
-              return remove;
-            });
+        scheduledFuture -> {
+          boolean remove = scheduledFuture.getDelay(TimeUnit.MILLISECONDS) <= 0;
+          if (remove) {
+            EXECUTOR_SERVICE.submit(scheduledFuture);
+          }
+          return remove;
+        });
   }
 
   public static Optional<Runnable> getNext() {
@@ -190,7 +186,7 @@ public class AgentSimulation {
       stepWorkLog.append(size);
       int pick = SimulationRandom.RANDOM.nextInt(size);
       if (previousWorkLog != null) {
-        if (nonDeterminismDetected<0 && !previousWorkLog.startsWith(stepWorkLog.toString())) {
+        if (nonDeterminismDetected < 0 && !previousWorkLog.startsWith(stepWorkLog.toString())) {
           nonDeterminismDetected = stepWorkLog.length();
         }
       }
@@ -198,7 +194,6 @@ public class AgentSimulation {
       return Optional.ofNullable(task);
     }
   }
-
 
   public static void scheduleTestTask(Runnable runnable) {
     testTasks.add(EXECUTOR_SERVICE.submit(runnable));
@@ -240,6 +235,4 @@ public class AgentSimulation {
   public static String getStepWorkLog() {
     return stepWorkLog.toString();
   }
-
-
 }

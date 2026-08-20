@@ -52,10 +52,11 @@ public class SimulationRandom extends SecureRandom {
     // There are multiple versions of this class loaded, but we only want one instance of RANDOM
     // If this is being called by the boot classloader
     if (SimulationRandom.class.getClassLoader() == null) {
-      System.out.println("Seed: "+SEED);
+      System.out.println("Seed: " + SEED);
       return new Random(SEED);
     }
-    // otherwise, this is the system classloader instance, so try to get RANDOM from the boot instance
+    // otherwise, this is the system classloader instance, so try to get RANDOM from the boot
+    // instance
     // classloader one.
     try {
       Class<?> bootClazz = Class.forName(SimulationRandom.class.getCanonicalName(), true, null);
@@ -63,7 +64,7 @@ public class SimulationRandom extends SecureRandom {
     } catch (ClassNotFoundException | IllegalAccessException | NoSuchFieldException e) {
       //      e.printStackTrace();
     }
-    System.out.println("Seed: "+SEED);
+    System.out.println("Seed: " + SEED);
     return new Random(SEED);
   }
 

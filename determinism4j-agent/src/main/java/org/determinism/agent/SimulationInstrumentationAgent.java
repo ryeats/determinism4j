@@ -15,21 +15,6 @@
  */
 package org.determinism.agent;
 
-import org.determinism.bootstrap.DelayedTask;
-import org.determinism.bootstrap.SimulationClock;
-import org.determinism.bootstrap.SimulationRandom;
-import org.determinism.bootstrap.SimulationTime;
-import org.determinism.bootstrap.SimulationThreads;
-import org.objectweb.asm.ClassReader;
-import org.objectweb.asm.ClassVisitor;
-import org.objectweb.asm.ClassWriter;
-import org.objectweb.asm.MethodVisitor;
-import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.Type;
-import org.objectweb.asm.commons.AdviceAdapter;
-import org.objectweb.asm.commons.GeneratorAdapter;
-import org.objectweb.asm.commons.Method;
-
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -43,6 +28,20 @@ import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
+import org.determinism.bootstrap.DelayedTask;
+import org.determinism.bootstrap.SimulationClock;
+import org.determinism.bootstrap.SimulationRandom;
+import org.determinism.bootstrap.SimulationThreads;
+import org.determinism.bootstrap.SimulationTime;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.commons.AdviceAdapter;
+import org.objectweb.asm.commons.GeneratorAdapter;
+import org.objectweb.asm.commons.Method;
 
 public class SimulationInstrumentationAgent implements ClassFileTransformer {
 
@@ -56,52 +55,55 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
       try (JarOutputStream jos = new JarOutputStream(new FileOutputStream(tempJarFile))) {
         // Add the class file to the JAR
         String entryName =
-                SimulationTime.class.getCanonicalName().replace(".", "/") + ".class"; // Full class path
+            SimulationTime.class.getCanonicalName().replace(".", "/") + ".class"; // Full class path
         JarEntry entry = new JarEntry(entryName);
         jos.putNextEntry(entry);
         try (InputStream in =
-                     SimulationTime.class.getResourceAsStream(
-                             "/" + SimulationTime.class.getCanonicalName().replace(".", "/") + ".class")) {
+            SimulationTime.class.getResourceAsStream(
+                "/" + SimulationTime.class.getCanonicalName().replace(".", "/") + ".class")) {
           Objects.requireNonNull(in).transferTo(jos);
         }
         jos.closeEntry();
         entryName =
-                SimulationClock.class.getCanonicalName().replace(".", "/") + ".class"; // Full class path
+            SimulationClock.class.getCanonicalName().replace(".", "/")
+                + ".class"; // Full class path
         entry = new JarEntry(entryName);
         jos.putNextEntry(entry);
         try (InputStream in =
-                     SimulationClock.class.getResourceAsStream(
-                             "/" + SimulationClock.class.getCanonicalName().replace(".", "/") + ".class")) {
+            SimulationClock.class.getResourceAsStream(
+                "/" + SimulationClock.class.getCanonicalName().replace(".", "/") + ".class")) {
           Objects.requireNonNull(in).transferTo(jos);
         }
         jos.closeEntry();
         entryName =
-                SimulationRandom.class.getCanonicalName().replace(".", "/") + ".class"; // Full class path
+            SimulationRandom.class.getCanonicalName().replace(".", "/")
+                + ".class"; // Full class path
         entry = new JarEntry(entryName);
         jos.putNextEntry(entry);
         try (InputStream in =
-                     SimulationRandom.class.getResourceAsStream(
-                             "/" + SimulationRandom.class.getCanonicalName().replace(".", "/") + ".class")) {
+            SimulationRandom.class.getResourceAsStream(
+                "/" + SimulationRandom.class.getCanonicalName().replace(".", "/") + ".class")) {
           Objects.requireNonNull(in).transferTo(jos);
         }
         jos.closeEntry();
         entryName =
-                SimulationThreads.class.getCanonicalName().replace(".", "/") + ".class"; // Full class path
+            SimulationThreads.class.getCanonicalName().replace(".", "/")
+                + ".class"; // Full class path
         entry = new JarEntry(entryName);
         jos.putNextEntry(entry);
         try (InputStream in =
-                     SimulationThreads.class.getResourceAsStream(
-                             "/" + SimulationThreads.class.getCanonicalName().replace(".", "/") + ".class")) {
+            SimulationThreads.class.getResourceAsStream(
+                "/" + SimulationThreads.class.getCanonicalName().replace(".", "/") + ".class")) {
           Objects.requireNonNull(in).transferTo(jos);
         }
         jos.closeEntry();
         entryName =
-                DelayedTask.class.getCanonicalName().replace(".", "/") + ".class"; // Full class path
+            DelayedTask.class.getCanonicalName().replace(".", "/") + ".class"; // Full class path
         entry = new JarEntry(entryName);
         jos.putNextEntry(entry);
         try (InputStream in =
-                     DelayedTask.class.getResourceAsStream(
-                             "/" + DelayedTask.class.getCanonicalName().replace(".", "/") + ".class")) {
+            DelayedTask.class.getResourceAsStream(
+                "/" + DelayedTask.class.getCanonicalName().replace(".", "/") + ".class")) {
           Objects.requireNonNull(in).transferTo(jos);
         }
         jos.closeEntry();
@@ -152,12 +154,15 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     //      PrintWriter pw = new PrintWriter(System.err);
     //      cv = new TraceClassVisitor(cw, new Textifier(), pw);
     //    }
-    SimulationInstrumenatorVisitor simulationInstrumenatorVisitor = new SimulationInstrumenatorVisitor(cv);
+    SimulationInstrumenatorVisitor simulationInstrumenatorVisitor =
+        new SimulationInstrumenatorVisitor(cv);
     cr.accept(simulationInstrumenatorVisitor, ClassReader.EXPAND_FRAMES);
     // For debugging purposes
-//    if(!simulationInstrumenatorVisitor.getChanges().isEmpty() || className.startsWith("org/determinism")) {
-//      System.err.println(simulationInstrumenatorVisitor.getClassName() + ": " + simulationInstrumenatorVisitor.getChanges());
-//    }
+    //    if(!simulationInstrumenatorVisitor.getChanges().isEmpty() ||
+    // className.startsWith("org/determinism")) {
+    //      System.err.println(simulationInstrumenatorVisitor.getClassName() + ": " +
+    // simulationInstrumenatorVisitor.getChanges());
+    //    }
     return cw.toByteArray();
   }
 
@@ -166,7 +171,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     public static final Type TIME_CLASS =
         Type.getObjectType(SimulationTime.class.getName().replace('.', '/'));
     public static final Type SIM_THREADS_CLASS =
-            Type.getObjectType(SimulationThreads.class.getName().replace('.', '/'));
+        Type.getObjectType(SimulationThreads.class.getName().replace('.', '/'));
     public static final Type THREAD_CLASS =
         Type.getObjectType(Thread.class.getName().replace('.', '/'));
     public static final Type OF_VIRTUAL_CLASS =
@@ -182,13 +187,12 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     private final Method executor;
     private String className = "";
     private final List<String> changes = new ArrayList<>();
-    public String getClassName()
-    {
+
+    public String getClassName() {
       return className;
     }
 
-    public List<String> getChanges()
-    {
+    public List<String> getChanges() {
       return changes;
     }
 
@@ -201,8 +205,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
         onNanoTime = Method.getMethod(SimulationTime.class.getDeclaredMethod("onNanoTime"));
         ofVirtual = Method.getMethod(Thread.class.getDeclaredMethod("ofVirtual"));
         factory = Method.getMethod(Thread.Builder.class.getDeclaredMethod("factory"));
-        onInstantNow =
-            Method.getMethod(SimulationTime.class.getDeclaredMethod("onInstantNow"));
+        onInstantNow = Method.getMethod(SimulationTime.class.getDeclaredMethod("onInstantNow"));
         getRandom = Method.getMethod(SimulationRandom.class.getDeclaredMethod("getRandom"));
         executor = Method.getMethod(SimulationThreads.class.getDeclaredMethod("executor"));
         schedule =
@@ -211,7 +214,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
                     "schedule", Runnable.class, long.class, TimeUnit.class));
         afterYieldHook =
             Method.getMethod(
-                    SimulationThreads.class.getDeclaredMethod("afterYieldHook", Object.class));
+                SimulationThreads.class.getDeclaredMethod("afterYieldHook", Object.class));
       } catch (NoSuchMethodException e) {
         throw new RuntimeException(e);
       }
@@ -233,10 +236,10 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     public MethodVisitor visitMethod(
         int access, String name, String descriptor, String signature, String[] exceptions) {
       MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
-      if (className.equals("org/determinism/bootstrap/SimulationRandom") ||
-          className.equals("org/determinism/bootstrap/SimulationTime") ||
-          className.equals("org/determinism/bootstrap/SimulationThreads") ||
-          className.startsWith("org/apache/maven/surefire")) {
+      if (className.equals("org/determinism/bootstrap/SimulationRandom")
+          || className.equals("org/determinism/bootstrap/SimulationTime")
+          || className.equals("org/determinism/bootstrap/SimulationThreads")
+          || className.startsWith("org/apache/maven/surefire")) {
         return mv;
       }
       // Prevent VirtualThread-unblocker thread from being started

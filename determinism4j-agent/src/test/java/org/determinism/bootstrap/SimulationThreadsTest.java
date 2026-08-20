@@ -15,8 +15,7 @@
  */
 package org.determinism.bootstrap;
 
-import org.determinism.sim.AgentSimulation;
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -32,16 +31,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.LockSupport;
 import java.util.concurrent.locks.ReentrantLock;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
+import org.determinism.sim.AgentSimulation;
+import org.junit.jupiter.api.Test;
 
 class SimulationThreadsTest {
 
   @Test
-  void threadYieldExecutorService()
-  {
-    //This is the simplest form of the test but hides what is going on
+  void threadYieldExecutorService() {
+    // This is the simplest form of the test but hides what is going on
     ThreadFactory tf = Thread.ofVirtual().factory();
     ExecutorService executorService = Executors.newThreadPerTaskExecutor(tf);
     Future<?> taskFuture = executorService.submit(Thread::yield);
@@ -56,8 +53,7 @@ class SimulationThreadsTest {
   }
 
   @Test
-  void threadYield()
-  {
+  void threadYield() {
     ThreadFactory tf = Thread.ofVirtual().factory();
     Thread thread = tf.newThread(Thread::yield);
     assertThat(thread.getState()).isEqualTo(Thread.State.NEW);
@@ -65,33 +61,32 @@ class SimulationThreadsTest {
     Optional<Runnable> task = AgentSimulation.getNext();
     assertThat(thread.getState()).isEqualTo(Thread.State.RUNNABLE);
     assertThat(task).isPresent();
-    task.get().run();//Before yielding run task to yield
+    task.get().run(); // Before yielding run task to yield
     assertThat(thread.getState()).isEqualTo(Thread.State.RUNNABLE);
     task = AgentSimulation.getNext();
     assertThat(task).isPresent();
-    task.get().run();//After yielding run
+    task.get().run(); // After yielding run
     assertThat(thread.getState()).isEqualTo(Thread.State.TERMINATED);
   }
 
-
-
   @Test
-  void threadSleep()
-  {
+  void threadSleep() {
     ThreadFactory tf = Thread.ofVirtual().factory();
-    Thread thread = tf.newThread(()->{
-      try {
-        Thread.sleep(2000);
-      } catch (InterruptedException e) {
-        throw new RuntimeException(e);
-      }
-    });
+    Thread thread =
+        tf.newThread(
+            () -> {
+              try {
+                Thread.sleep(2000);
+              } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+              }
+            });
     assertThat(thread.getState()).isEqualTo(Thread.State.NEW);
     thread.start();
     Optional<Runnable> task = AgentSimulation.getNext();
     assertThat(thread.getState()).isEqualTo(Thread.State.RUNNABLE);
     assertThat(task).isPresent();
-    task.get().run();//Before sleeping run
+    task.get().run(); // Before sleeping run
     assertThat(thread.getState()).isEqualTo(Thread.State.TIMED_WAITING);
     task = AgentSimulation.getNext();
     assertThat(task).isNotPresent();
@@ -103,17 +98,17 @@ class SimulationThreadsTest {
     task = AgentSimulation.getNext();
     assertThat(thread.getState()).isEqualTo(Thread.State.TIMED_WAITING);
     assertThat(task).isPresent();
-    //the slept thread is wrapped in a delayedTask runnable we need to run that to wake up the original thread
+    // the slept thread is wrapped in a delayedTask runnable we need to run that to wake up the
+    // original thread
     task.get().run();
     assertThat(thread.getState()).isEqualTo(Thread.State.RUNNABLE);
     task = AgentSimulation.getNext();
-    task.get().run();//After sleeping run to termination
+    task.get().run(); // After sleeping run to termination
     assertThat(thread.getState()).isEqualTo(Thread.State.TERMINATED);
   }
 
   @Test
-  void reentrantLock()
-  {
+  void reentrantLock() {
     Lock LOCK = new ReentrantLock();
     LOCK.lock();
     ThreadFactory tf = Thread.ofVirtual().factory();
@@ -133,8 +128,7 @@ class SimulationThreadsTest {
   }
 
   @Test
-  void lockSupportPark()
-  {
+  void lockSupportPark() {
     ThreadFactory tf = Thread.ofVirtual().factory();
     Thread thread = tf.newThread(LockSupport::park);
     assertThat(thread.getState()).isEqualTo(Thread.State.NEW);
@@ -142,27 +136,33 @@ class SimulationThreadsTest {
     Optional<Runnable> task = AgentSimulation.getNext();
     assertThat(thread.getState()).isEqualTo(Thread.State.RUNNABLE);
     assertThat(task).isPresent();
-    task.get().run();//Before yielding run task to park
+    task.get().run(); // Before yielding run task to park
     assertThat(thread.getState()).isEqualTo(Thread.State.WAITING);
     LockSupport.unpark(thread);
     task = AgentSimulation.getNext();
     assertThat(task).isPresent();
-    task.get().run();//After park run
+    task.get().run(); // After park run
     assertThat(thread.getState()).isEqualTo(Thread.State.TERMINATED);
   }
 
-
   @Test
-  void synchronizedMethod()
-  {
+  void synchronizedMethod() {
     ThreadFactory tf = Thread.ofVirtual().factory();
     ExecutorService executorService = Executors.newThreadPerTaskExecutor(tf);
-    Future<?> taskFuture = executorService.submit(()->{synchronizeMethod(5000);});
+    Future<?> taskFuture =
+        executorService.submit(
+            () -> {
+              synchronizeMethod(5000);
+            });
     assertThat(taskFuture).isNotDone();
     Optional<Runnable> task = AgentSimulation.getNext();
     assertThat(task).isPresent();
     task.get().run();
-    Future<?> secondTaskFuture = executorService.submit(()->{synchronizeMethod(2000);});
+    Future<?> secondTaskFuture =
+        executorService.submit(
+            () -> {
+              synchronizeMethod(2000);
+            });
     assertThat(secondTaskFuture).isNotDone();
     task = AgentSimulation.getNext();
     assertThat(task).isPresent();
@@ -189,8 +189,7 @@ class SimulationThreadsTest {
     assertThat(secondTaskFuture).isDone();
   }
 
-  public synchronized void synchronizeMethod(int sleep)
-  {
+  public synchronized void synchronizeMethod(int sleep) {
     try {
       Thread.sleep(sleep);
     } catch (InterruptedException e) {
@@ -203,12 +202,20 @@ class SimulationThreadsTest {
     Object lock = new Object();
     ThreadFactory tf = Thread.ofVirtual().factory();
     ExecutorService executorService = Executors.newThreadPerTaskExecutor(tf);
-    Future<?> taskFuture = executorService.submit(()->{objectWait(lock);});
+    Future<?> taskFuture =
+        executorService.submit(
+            () -> {
+              objectWait(lock);
+            });
     assertThat(taskFuture).isNotDone();
     Optional<Runnable> task = AgentSimulation.getNext();
     assertThat(task).isPresent();
     task.get().run();
-    Future<?> secondTaskFuture = executorService.submit(()->{objectWait(lock);});
+    Future<?> secondTaskFuture =
+        executorService.submit(
+            () -> {
+              objectWait(lock);
+            });
     task = AgentSimulation.getNext();
     assertThat(task).isPresent();
     task.get().run();
@@ -233,23 +240,39 @@ class SimulationThreadsTest {
   }
 
   @Test
-  void waitNotifyAll()
-  {
+  void waitNotifyAll() {
     int initialBlockedThreadsCount = SimulationThreads.blockedThreadCount();
     Object lock = new Object();
     ThreadFactory tf = Thread.ofVirtual().factory();
     ExecutorService executorService = Executors.newThreadPerTaskExecutor(tf);
-    Future<?> taskFuture1 = executorService.submit(()->{waitNotifyAll(lock,executorService);});
-    Future<?> taskFuture2 = executorService.submit(()->{waitNotifyAll(lock,executorService);});
-    Future<?> taskFuture3 = executorService.submit(()->{waitNotifyAll(lock,executorService);});
-    Future<?> taskFuture4 = executorService.submit(()->{waitNotifyAll(lock,executorService);});
+    Future<?> taskFuture1 =
+        executorService.submit(
+            () -> {
+              waitNotifyAll(lock, executorService);
+            });
+    Future<?> taskFuture2 =
+        executorService.submit(
+            () -> {
+              waitNotifyAll(lock, executorService);
+            });
+    Future<?> taskFuture3 =
+        executorService.submit(
+            () -> {
+              waitNotifyAll(lock, executorService);
+            });
+    Future<?> taskFuture4 =
+        executorService.submit(
+            () -> {
+              waitNotifyAll(lock, executorService);
+            });
     Optional<Runnable> task = AgentSimulation.getNext();
     while (task.isPresent()) {
       task.get().run();
       task = AgentSimulation.getNext();
-//      System.out.println("work:"+SimulationThreads.workingThreadCount());
-//      System.out.println("blocked:"+SimulationThreads.blockedThreadCount());
-//      System.out.println("Task1:"+taskFuture1.isDone()+" task2:"+taskFuture2.isDone()+" task3:"+taskFuture3.isDone()+" task4:"+taskFuture3.isDone());
+      //      System.out.println("work:"+SimulationThreads.workingThreadCount());
+      //      System.out.println("blocked:"+SimulationThreads.blockedThreadCount());
+      //      System.out.println("Task1:"+taskFuture1.isDone()+" task2:"+taskFuture2.isDone()+"
+      // task3:"+taskFuture3.isDone()+" task4:"+taskFuture3.isDone());
     }
 
     assertThat(SimulationThreads.workingThreadCount()).isEqualTo(0);
@@ -262,11 +285,11 @@ class SimulationThreadsTest {
 
   public static void waitNotifyAll(Object lock, ExecutorService es) {
     es.submit(
-            () -> {
-              synchronized (lock) {
-                lock.notifyAll(); // Wakes up one waiting thread
-              }
-            });
+        () -> {
+          synchronized (lock) {
+            lock.notifyAll(); // Wakes up one waiting thread
+          }
+        });
     synchronized (lock) {
       try {
         lock.wait(5);
@@ -277,25 +300,41 @@ class SimulationThreadsTest {
   }
 
   @Test
-  void waitNotifyOne()
-  {
-    //TODO some test is not unblocking all threads
+  void waitNotifyOne() {
+    // TODO some test is not unblocking all threads
     int initialBlockedThreadsCount = SimulationThreads.blockedThreadCount();
-//    System.out.println("Starting blocked:"+SimulationThreads.blockedThreadCount());
+    //    System.out.println("Starting blocked:"+SimulationThreads.blockedThreadCount());
     Object lock = new Object();
     ThreadFactory tf = Thread.ofVirtual().factory();
     ExecutorService executorService = Executors.newThreadPerTaskExecutor(tf);
-    Future<?> taskFuture1 = executorService.submit(()->{waitNotify(lock,executorService);});
-    Future<?> taskFuture2 = executorService.submit(()->{waitNotify(lock,executorService);});
-    Future<?> taskFuture3 = executorService.submit(()->{waitNotify(lock,executorService);});
-    Future<?> taskFuture4 = executorService.submit(()->{waitNotify(lock,executorService);});
+    Future<?> taskFuture1 =
+        executorService.submit(
+            () -> {
+              waitNotify(lock, executorService);
+            });
+    Future<?> taskFuture2 =
+        executorService.submit(
+            () -> {
+              waitNotify(lock, executorService);
+            });
+    Future<?> taskFuture3 =
+        executorService.submit(
+            () -> {
+              waitNotify(lock, executorService);
+            });
+    Future<?> taskFuture4 =
+        executorService.submit(
+            () -> {
+              waitNotify(lock, executorService);
+            });
     Optional<Runnable> task = AgentSimulation.getNext();
     while (task.isPresent()) {
       task.get().run();
       task = AgentSimulation.getNext();
-//      System.out.println("work:"+SimulationThreads.workingThreadCount());
-//      System.out.println("blocked:"+SimulationThreads.blockedThreadCount());
-//      System.out.println("Task1:"+taskFuture1.isDone()+" task2:"+taskFuture2.isDone()+" task3:"+taskFuture3.isDone()+" task4:"+taskFuture4.isDone());
+      //      System.out.println("work:"+SimulationThreads.workingThreadCount());
+      //      System.out.println("blocked:"+SimulationThreads.blockedThreadCount());
+      //      System.out.println("Task1:"+taskFuture1.isDone()+" task2:"+taskFuture2.isDone()+"
+      // task3:"+taskFuture3.isDone()+" task4:"+taskFuture4.isDone());
     }
 
     assertThat(SimulationThreads.workingThreadCount()).isEqualTo(0);
@@ -308,11 +347,11 @@ class SimulationThreadsTest {
 
   public static void waitNotify(Object lock, ExecutorService es) {
     es.submit(
-            () -> {
-              synchronized (lock) {
-                lock.notifyAll(); // Wakes up one waiting thread
-              }
-            });
+        () -> {
+          synchronized (lock) {
+            lock.notifyAll(); // Wakes up one waiting thread
+          }
+        });
     synchronized (lock) {
       try {
         lock.wait(5);
@@ -323,8 +362,7 @@ class SimulationThreadsTest {
   }
 
   @Test
-  void spawnThreads()
-  {
+  void spawnThreads() {
     ThreadFactory tf = Executors.defaultThreadFactory();
     ExecutorService es = Executors.newFixedThreadPool(1, tf);
     Future<?> taskFuture = es.submit(Thread::yield);
@@ -336,13 +374,10 @@ class SimulationThreadsTest {
       task = AgentSimulation.getNext();
     }
     assertThat(taskFuture).isDone();
-
   }
 
-
   @Test
-  void spawnThreadsFromPool()
-  {
+  void spawnThreadsFromPool() {
     ThreadFactory tf = Executors.defaultThreadFactory();
     ExecutorService es = Executors.newFixedThreadPool(3, tf);
     Future<?> taskFuture1 = es.submit(Thread::yield);
@@ -356,7 +391,7 @@ class SimulationThreadsTest {
     assertThat(taskFuture1).isNotDone();
     assertThat(task).isPresent();
     while (task.isPresent()) {
-      //pool will block the remaining 3 tasks until one of the first 3 complete
+      // pool will block the remaining 3 tasks until one of the first 3 complete
       assertThat(SimulationThreads.workingThreadCount()).isLessThanOrEqualTo(3);
       task.get().run();
       task = AgentSimulation.getNext();
@@ -370,29 +405,21 @@ class SimulationThreadsTest {
   }
 
   @Test
-  void scheduledExecutorService()
-  {
+  void scheduledExecutorService() {
     Instant startTime = Instant.now();
     Instant endTime = Instant.now().plus(Duration.ofSeconds(10));
     ThreadFactory tf = Thread.ofVirtual().factory();
     ScheduledExecutorService es = Executors.newSingleThreadScheduledExecutor(tf);
-    Future<Duration> taskFuture1 = es.schedule(
-            () -> Duration.between(startTime,Instant.now()),
-            1,
-            TimeUnit.SECONDS);
-    Future<Duration> taskFuture2 = es.schedule(
-            () -> Duration.between(startTime,Instant.now()),
-            5,
-            TimeUnit.SECONDS);
-    Future<Duration> taskFuture3  = es.schedule(
-            () -> Duration.between(startTime,Instant.now()),
-            7,
-            TimeUnit.SECONDS);
+    Future<Duration> taskFuture1 =
+        es.schedule(() -> Duration.between(startTime, Instant.now()), 1, TimeUnit.SECONDS);
+    Future<Duration> taskFuture2 =
+        es.schedule(() -> Duration.between(startTime, Instant.now()), 5, TimeUnit.SECONDS);
+    Future<Duration> taskFuture3 =
+        es.schedule(() -> Duration.between(startTime, Instant.now()), 7, TimeUnit.SECONDS);
     while (Instant.now().isBefore(endTime)) {
       SimulationTime.advanceClock(Duration.of(2, ChronoUnit.SECONDS));
       Optional<Runnable> task = AgentSimulation.getNext();
-      while(task.isPresent())
-      {
+      while (task.isPresent()) {
         task.get().run();
         task = AgentSimulation.getNext();
       }
@@ -400,19 +427,17 @@ class SimulationThreadsTest {
     assertThat(taskFuture1).isDone();
     assertThat(taskFuture2).isDone();
     assertThat(taskFuture3).isDone();
-    assertThat(taskFuture1.resultNow()).isGreaterThan(Duration.of(1,ChronoUnit.SECONDS));
-    assertThat(taskFuture2.resultNow()).isGreaterThan(Duration.of(5,ChronoUnit.SECONDS));
-    assertThat(taskFuture3.resultNow()).isGreaterThan(Duration.of(7,ChronoUnit.SECONDS));
+    assertThat(taskFuture1.resultNow()).isGreaterThan(Duration.of(1, ChronoUnit.SECONDS));
+    assertThat(taskFuture2.resultNow()).isGreaterThan(Duration.of(5, ChronoUnit.SECONDS));
+    assertThat(taskFuture3.resultNow()).isGreaterThan(Duration.of(7, ChronoUnit.SECONDS));
   }
-
 
   @Test
   void checkNonDeterministicVirtualThreadUnblockerNotStarted() throws InterruptedException {
-    //Make sure Virtual Thread class is loaded and would start the thread unblocker thread.
-    Thread.ofVirtual().factory().newThread(()->{});
+    // Make sure Virtual Thread class is loaded and would start the thread unblocker thread.
+    Thread.ofVirtual().factory().newThread(() -> {});
     assertThat(checkForThreadByName("VirtualThread-unblocker")).isFalse();
   }
-
 
   public static boolean checkForThreadByName(String threadName) throws InterruptedException {
     if (threadName == null) return false;

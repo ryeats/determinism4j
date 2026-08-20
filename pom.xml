@@ -36,11 +36,8 @@
     </developers>
 
     <modules>
-<!--        <module>determinism4j-bom</module>-->
         <module>determinism4j-parent</module>
         <module>determinism4j-agent</module>
-<!--        <module>determinism4j-api</module>-->
-        <module>determinism4j-bootstrap</module>
     </modules>
 
     <scm>
@@ -64,7 +61,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <rootDirectory>${project.basedir}</rootDirectory>
-        <spotless.skip>true</spotless.skip>
+        <spotless.skip>false</spotless.skip>
         <!-- Plugin versions -->
         <arcmutate-pitest.version>2.3.3</arcmutate-pitest.version>
         <central-publishing-maven-plugin.version>0.11.0</central-publishing-maven-plugin.version>
@@ -369,7 +366,7 @@ limitations under the License.
                     <execution>
                         <phase>validate</phase>
                         <goals>
-                            <goal>check</goal>
+                            <goal>apply</goal>
                         </goals>
                     </execution>
                 </executions>

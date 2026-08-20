@@ -16,7 +16,7 @@
 
     <properties>
         <additionalparam>-Xdoclint:none</additionalparam>
-        <spotless.skip>true</spotless.skip>
+        <spotless.skip>false</spotless.skip>
         <!-- Dependency versions -->
         <junit-framework.version>6.1.2</junit-framework.version>
         <assertj.version>3.26.3</assertj.version>

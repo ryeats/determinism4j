@@ -18,15 +18,13 @@ package org.determinism.bootstrap;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-
 import java.util.concurrent.atomic.AtomicLong;
 
 public class SimulationTime {
-  //TODO why does this have to be public??
+  // TODO why does this have to be public??
   public static final AtomicLong TIME = timeInstance();
   public static Long EPOCH_TIME = 1857791008445L;
   public static final Clock CLOCK = new SimulationClock(SimulationTime::onInstantNow);
-
 
   private static AtomicLong timeInstance() {
     try {
@@ -59,8 +57,6 @@ public class SimulationTime {
     EPOCH_TIME = TIME.get();
   }
 
-
-
   public static long onCurrentTimeMillis() {
     return TIME.get();
   }
@@ -77,13 +73,11 @@ public class SimulationTime {
     return CLOCK;
   }
 
-  public static void advanceClock(Duration duration)
-  {
+  public static void advanceClock(Duration duration) {
     TIME.addAndGet(duration.toMillis());
   }
+
   public static void reset() {
     TIME.set(EPOCH_TIME);
   }
-
-
 }

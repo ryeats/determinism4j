@@ -15,10 +15,13 @@
  */
 package org.determinism.sim;
 
+import static java.nio.file.StandardOpenOption.CREATE;
+import static java.nio.file.StandardOpenOption.DELETE_ON_CLOSE;
+import static java.nio.file.StandardOpenOption.WRITE;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.google.common.jimfs.Configuration;
 import com.google.common.jimfs.Jimfs;
-import org.junit.jupiter.api.Test;
-
 import java.io.BufferedReader;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -43,39 +46,31 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
-
-import static java.nio.file.StandardOpenOption.CREATE;
-import static java.nio.file.StandardOpenOption.DELETE_ON_CLOSE;
-import static java.nio.file.StandardOpenOption.WRITE;
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class AgentSimulationTest {
   private static StringBuffer LOG = new StringBuffer();
   static FileSystem FS;
   private static Lock LOCK = new ReentrantLock();
 
-
   @Test
-  void scheduledExecutorServiceShutdown()
-  {
-//    ThreadFactory tf = Executors.defaultThreadFactory();
-//    //    ThreadFactory tf = Thread.ofVirtual().factory();
-//    try (ScheduledExecutorService es = Executors.newSingleThreadScheduledExecutor(tf)) {
-//      es.schedule(
-//              () -> {
-//                LOG.append(id);
-//              },
-//              1,
-//              TimeUnit.SECONDS);
-//      es.shutdown();
-//      es.awaitTermination(1000, TimeUnit.SECONDS);
-//    }
+  void scheduledExecutorServiceShutdown() {
+    //    ThreadFactory tf = Executors.defaultThreadFactory();
+    //    //    ThreadFactory tf = Thread.ofVirtual().factory();
+    //    try (ScheduledExecutorService es = Executors.newSingleThreadScheduledExecutor(tf)) {
+    //      es.schedule(
+    //              () -> {
+    //                LOG.append(id);
+    //              },
+    //              1,
+    //              TimeUnit.SECONDS);
+    //      es.shutdown();
+    //      es.awaitTermination(1000, TimeUnit.SECONDS);
+    //    }
   }
 
   @Test
-  void simpleSimulationStart() throws IOException {
-
-  }
+  void simpleSimulationStart() throws IOException {}
 
   @Test
   void start() throws IOException {
@@ -89,7 +84,7 @@ class AgentSimulationTest {
       Path filePath = FS.getPath("./target/test.txt");
       Files.createDirectories(filePath.getParent());
       Files.write(
-              filePath, "This is a test".getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE);
+          filePath, "This is a test".getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE);
       ThreadFactory tf = Thread.ofVirtual().factory();
       ExecutorService executorService = Executors.newThreadPerTaskExecutor(tf);
 
@@ -100,9 +95,9 @@ class AgentSimulationTest {
       executorService.submit(() -> contentiousTestMethod("e"));
 
       AgentSimulation.start(Duration.ofSeconds(60), execFingerPrint);
-      if (AgentSimulation.stepNonDeterminismWasDetected()>=0) {
+      if (AgentSimulation.stepNonDeterminismWasDetected() >= 0) {
         // Non-deterministic
-        System.out.print("ND"+AgentSimulation.stepNonDeterminismWasDetected()+"\t");
+        System.out.print("ND" + AgentSimulation.stepNonDeterminismWasDetected() + "\t");
       } else {
         execFingerPrint = AgentSimulation.getStepWorkLog();
       }
@@ -154,12 +149,12 @@ class AgentSimulationTest {
       //      secureRandomYield(i++);
       //      LOG.append(id);
 
-//      synchronousFileIO(i++);
-//      LOG.append(id);
+      //      synchronousFileIO(i++);
+      //      LOG.append(id);
 
       // TODO this is finky/broken not releasing resource?
-//      spawnScheduledThread(i++);
-//      LOG.append(id);
+      //      spawnScheduledThread(i++);
+      //      LOG.append(id);
 
       spawnThread(i++);
       LOG.append(id);
@@ -167,20 +162,20 @@ class AgentSimulationTest {
       spawnVirtualThread(i++);
       LOG.append(id);
       //
-//      syncLocalNetworkIO(i++);
-//      LOG.append(id);
+      //      syncLocalNetworkIO(i++);
+      //      LOG.append(id);
 
       // TODO class loading issue need to fix with something like what byte buddy uses
       //      nettyAsyncLocalNetworkIO(i++);
       //      LOG.append(id);
 
-            // TODO this is finky/broken not releasing resource?
+      // TODO this is finky/broken not releasing resource?
       // Thread.ofVirtual.threadFactory
-//      asyncFileWrite(i++);
-//      LOG.append(id);
-//
-//      asyncFileRead(i++);
-//      LOG.append(id);
+      //      asyncFileWrite(i++);
+      //      LOG.append(id);
+      //
+      //      asyncFileRead(i++);
+      //      LOG.append(id);
 
       // Below are a bunch of tests that will obviously introduce some level of indeterminism in
       // order to confirm that it can be detected
@@ -244,9 +239,9 @@ class AgentSimulationTest {
     //    ThreadFactory tf = Executors.defaultThreadFactory();
     try (ExecutorService es = Executors.newFixedThreadPool(1, tf)) {
       es.submit(
-              () -> {
-                LOG.append(id);
-              });
+          () -> {
+            LOG.append(id);
+          });
       es.shutdown();
       es.awaitTermination(1000, TimeUnit.SECONDS);
     }
@@ -256,9 +251,9 @@ class AgentSimulationTest {
     ThreadFactory tf = Executors.defaultThreadFactory();
     try (ExecutorService es = Executors.newFixedThreadPool(1, tf)) {
       es.submit(
-              () -> {
-                LOG.append(id);
-              });
+          () -> {
+            LOG.append(id);
+          });
       es.shutdown();
       es.awaitTermination(1000, TimeUnit.SECONDS);
     }
@@ -269,11 +264,11 @@ class AgentSimulationTest {
     //    ThreadFactory tf = Thread.ofVirtual().factory();
     try (ScheduledExecutorService es = Executors.newSingleThreadScheduledExecutor(tf)) {
       es.schedule(
-              () -> {
-                LOG.append(id);
-              },
-              1,
-              TimeUnit.SECONDS);
+          () -> {
+            LOG.append(id);
+          },
+          1,
+          TimeUnit.SECONDS);
       es.shutdown();
       es.awaitTermination(1000, TimeUnit.SECONDS);
     }
@@ -289,11 +284,11 @@ class AgentSimulationTest {
   public static void waitNotifyAll(int id) throws InterruptedException {
     ExecutorService es = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().factory());
     es.submit(
-            () -> {
-              synchronized (LOG) {
-                LOG.notifyAll(); // Wakes up one waiting thread
-              }
-            });
+        () -> {
+          synchronized (LOG) {
+            LOG.notifyAll(); // Wakes up one waiting thread
+          }
+        });
     synchronized (LOG) {
       LOG.wait(5);
       LOG.append(id);
@@ -303,11 +298,11 @@ class AgentSimulationTest {
   public static void waitNotifyOne(int id) throws InterruptedException {
     ExecutorService es = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().factory());
     es.submit(
-            () -> {
-              synchronized (LOG) {
-                LOG.notify(); // Wakes up one waiting thread
-              }
-            });
+        () -> {
+          synchronized (LOG) {
+            LOG.notify(); // Wakes up one waiting thread
+          }
+        });
     synchronized (LOG) {
       LOG.wait(5);
       LOG.append(id);
@@ -340,8 +335,8 @@ class AgentSimulationTest {
     int port = 80;
 
     try (Socket socket = new Socket(host, port);
-         PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-         BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+        PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+        BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
       out.println("GET / HTTP/1.0");
       out.println("Host: " + host);
@@ -358,53 +353,53 @@ class AgentSimulationTest {
     }
   }
 
-//  public static void syncLocalNetworkIO(int id, ExecutorService es) {
-//    int port = Math.abs(new Random().nextInt() % 65535);
-//    try (EchoServer server = new EchoServer(es, port)) {
-//      Thread.sleep(1000);
-//      EchoClient client = new EchoClient("localhost", port);
-//      String resp = client.send(LOG.toString());
-//      LOG.append(id);
-//    } catch (IOException | InterruptedException e) {
-//      throw new RuntimeException(e);
-//    }
-//  }
+  //  public static void syncLocalNetworkIO(int id, ExecutorService es) {
+  //    int port = Math.abs(new Random().nextInt() % 65535);
+  //    try (EchoServer server = new EchoServer(es, port)) {
+  //      Thread.sleep(1000);
+  //      EchoClient client = new EchoClient("localhost", port);
+  //      String resp = client.send(LOG.toString());
+  //      LOG.append(id);
+  //    } catch (IOException | InterruptedException e) {
+  //      throw new RuntimeException(e);
+  //    }
+  //  }
 
-//  public static void nettyAsyncLocalNetworkIO(int id)
-//          throws IOException, InterruptedException, ExecutionException {
-//    try (LocalEcho localEcho = new LocalEcho(new SecureRandom().nextInt() + "")) {
-//      CompletableFuture<String> future = new CompletableFuture<>();
-//      localEcho.server();
-//      localEcho.client(id + "", future::complete);
-//      LOG.append(future.get());
-//    }
-//  }
+  //  public static void nettyAsyncLocalNetworkIO(int id)
+  //          throws IOException, InterruptedException, ExecutionException {
+  //    try (LocalEcho localEcho = new LocalEcho(new SecureRandom().nextInt() + "")) {
+  //      CompletableFuture<String> future = new CompletableFuture<>();
+  //      localEcho.server();
+  //      localEcho.client(id + "", future::complete);
+  //      LOG.append(future.get());
+  //    }
+  //  }
 
   public static void asyncFileRead(int id) {
     try {
       Path path = FS.getPath("./target/test.txt");
       AsynchronousFileChannel fileChannel =
-              AsynchronousFileChannel.open(path, StandardOpenOption.READ);
+          AsynchronousFileChannel.open(path, StandardOpenOption.READ);
 
       ByteBuffer buffer = ByteBuffer.allocate(1024);
 
       fileChannel.read(
-              buffer,
-              0,
-              buffer,
-              new CompletionHandler<Integer, ByteBuffer>() {
+          buffer,
+          0,
+          buffer,
+          new CompletionHandler<Integer, ByteBuffer>() {
 
-                @Override
-                public void completed(Integer result, ByteBuffer attachment) {
-                  LOG.append(id);
-                }
+            @Override
+            public void completed(Integer result, ByteBuffer attachment) {
+              LOG.append(id);
+            }
 
-                @Override
-                public void failed(Throwable exc, ByteBuffer attachment) {
-                  LOG.append(id);
-                  LOG.append("!");
-                }
-              });
+            @Override
+            public void failed(Throwable exc, ByteBuffer attachment) {
+              LOG.append(id);
+              LOG.append("!");
+            }
+          });
     } catch (IOException e) {
       throw new RuntimeException(e);
     }
@@ -414,33 +409,31 @@ class AgentSimulationTest {
     try {
       Path path = FS.getPath("./target/  " + id + ".txt");
       AsynchronousFileChannel fileChannel =
-              AsynchronousFileChannel.open(path, WRITE, CREATE, DELETE_ON_CLOSE);
+          AsynchronousFileChannel.open(path, WRITE, CREATE, DELETE_ON_CLOSE);
 
       ByteBuffer buffer = ByteBuffer.allocate(2046);
       buffer.put(LOG.toString().getBytes());
       buffer.flip();
 
       fileChannel.write(
-              buffer,
-              0,
-              buffer,
-              new CompletionHandler<Integer, ByteBuffer>() {
+          buffer,
+          0,
+          buffer,
+          new CompletionHandler<Integer, ByteBuffer>() {
 
-                @Override
-                public void completed(Integer result, ByteBuffer attachment) {
-                  LOG.append(id);
-                }
+            @Override
+            public void completed(Integer result, ByteBuffer attachment) {
+              LOG.append(id);
+            }
 
-                @Override
-                public void failed(Throwable exc, ByteBuffer attachment) {
-                  LOG.append(id);
-                  LOG.append("!");
-                }
-              });
+            @Override
+            public void failed(Throwable exc, ByteBuffer attachment) {
+              LOG.append(id);
+              LOG.append("!");
+            }
+          });
     } catch (IOException e) {
       throw new RuntimeException(e);
     }
   }
-
-
 }

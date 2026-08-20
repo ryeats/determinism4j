@@ -15,13 +15,12 @@
  */
 package org.determinism.bootstrap;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class SimulationTimeTest {
 
@@ -48,6 +47,7 @@ class SimulationTimeTest {
     SimulationTime.advanceClock(Duration.of(55, ChronoUnit.MILLIS));
     assertThat(Instant.now()).isEqualTo(Instant.ofEpochMilli(1857791008500L));
   }
+
   @Test
   void instantNowNano() {
     SimulationTime.reset();
@@ -55,5 +55,4 @@ class SimulationTimeTest {
     SimulationTime.advanceClock(Duration.of(55, ChronoUnit.MILLIS));
     assertThat(Instant.now().getNano()).isEqualTo(500000000);
   }
-
 }

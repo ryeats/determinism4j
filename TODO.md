@@ -29,10 +29,12 @@ Executors & Threads:
 - [ ] new Thread(...)
 - [ ] ForkJoinPool, .stream().parallel() and anything that extends Thread
 - [ ] Timer
+- ~~Classes that extend Thread~~
+- ~~Thread locals~~
 
 java.nio:
 - [ ] SocketImpl - extending Socket to make an in memory network
-- [ ] FileSystem - JimFS or https://github.com/marschall/memoryfilesystem
+- [x] FileSystem - JimFS or https://github.com/marschall/memoryfilesystem
 - [ ] SelectorProvider or higher level equivalent - In Memory Netty LocalServerChannel,LocalChannel, LocalIoHandler.newFactory()
 
 ImmutableCollections:

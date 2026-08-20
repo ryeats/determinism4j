@@ -50,4 +50,3 @@ public class SimulationClock extends Clock {
     return supplier.get();
   }
 }
-
