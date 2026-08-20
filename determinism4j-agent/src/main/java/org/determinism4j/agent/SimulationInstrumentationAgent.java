@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.determinism.agent;
+package org.determinism4j.agent;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -28,11 +28,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
-import org.determinism.bootstrap.DelayedTask;
-import org.determinism.bootstrap.SimulationClock;
-import org.determinism.bootstrap.SimulationRandom;
-import org.determinism.bootstrap.SimulationThreads;
-import org.determinism.bootstrap.SimulationTime;
+import org.determinism4j.bootstrap.DelayedTask;
+import org.determinism4j.bootstrap.SimulationClock;
+import org.determinism4j.bootstrap.SimulationRandom;
+import org.determinism4j.bootstrap.SimulationThreads;
+import org.determinism4j.bootstrap.SimulationTime;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
@@ -236,9 +236,9 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     public MethodVisitor visitMethod(
         int access, String name, String descriptor, String signature, String[] exceptions) {
       MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
-      if (className.equals("org/determinism/bootstrap/SimulationRandom")
-          || className.equals("org/determinism/bootstrap/SimulationTime")
-          || className.equals("org/determinism/bootstrap/SimulationThreads")
+      if (className.equals("org/determinism4j/bootstrap/SimulationRandom")
+          || className.equals("org/determinism4j/bootstrap/SimulationTime")
+          || className.equals("org/determinism4j/bootstrap/SimulationThreads")
           || className.startsWith("org/apache/maven/surefire")) {
         return mv;
       }

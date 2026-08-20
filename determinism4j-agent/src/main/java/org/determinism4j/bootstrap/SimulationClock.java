@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.determinism.bootstrap;
+package org.determinism4j.bootstrap;
 
 import java.time.Clock;
 import java.time.Instant;

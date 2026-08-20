@@ -79,7 +79,7 @@
 <!--                            <transformers>-->
 <!--                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">-->
 <!--                                    <manifestEntries>-->
-<!--                                        <Premain-Class>org.determinism.agent.SimulationInstrumentationAgent</Premain-Class>-->
+<!--                                        <Premain-Class>org.determinism4j.agent.SimulationInstrumentationAgent</Premain-Class>-->
 <!--                                        <Can-Redefine-Classes>true</Can-Redefine-Classes>-->
 <!--                                        <Can-Retransform-Classes>true</Can-Retransform-Classes>-->
 <!--                                        <Boot-Class-Path>${project.build.finalName}.jar</Boot-Class-Path>-->
@@ -97,7 +97,7 @@
                 <configuration>
                     <archive>
                         <manifestEntries>
-                            <Premain-Class>org.determinism.agent.SimulationInstrumentationAgent</Premain-Class>
+                            <Premain-Class>org.determinism4j.agent.SimulationInstrumentationAgent</Premain-Class>
                             <Can-Redefine-Classes>true</Can-Redefine-Classes>
                             <Can-Retransform-Classes>true</Can-Retransform-Classes>
 <!--                            <Boot-Class-Path>${project.build.finalName}.jar</Boot-Class-Path>-->

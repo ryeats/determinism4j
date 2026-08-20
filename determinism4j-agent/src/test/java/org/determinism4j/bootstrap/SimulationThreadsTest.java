@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.determinism.bootstrap;
+package org.determinism4j.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.LockSupport;
 import java.util.concurrent.locks.ReentrantLock;
-import org.determinism.sim.AgentSimulation;
+import org.determinism4j.sim.AgentSimulation;
 import org.junit.jupiter.api.Test;
 
 class SimulationThreadsTest {

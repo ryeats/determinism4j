@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.determinism.sim;
+package org.determinism4j.sim;
 
 import static java.lang.Thread.State.BLOCKED;
 import static java.lang.Thread.State.TIMED_WAITING;
@@ -33,9 +33,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import org.determinism.bootstrap.SimulationRandom;
-import org.determinism.bootstrap.SimulationThreads;
-import org.determinism.bootstrap.SimulationTime;
+import org.determinism4j.bootstrap.SimulationRandom;
+import org.determinism4j.bootstrap.SimulationThreads;
+import org.determinism4j.bootstrap.SimulationTime;
 
 public class AgentSimulation {
   private static final Class<?> VIRTUAL_THREAD_CLASS;
