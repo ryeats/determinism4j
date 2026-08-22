@@ -18,10 +18,12 @@ package org.determinism4j.agent;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.PrintWriter;
 import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
 import java.security.ProtectionDomain;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -42,8 +44,12 @@ import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.AdviceAdapter;
 import org.objectweb.asm.commons.GeneratorAdapter;
 import org.objectweb.asm.commons.Method;
+import org.objectweb.asm.util.Textifier;
+import org.objectweb.asm.util.TraceClassVisitor;
 
 public class SimulationInstrumentationAgent implements ClassFileTransformer {
+
+  private static List<String> skipClasses;
 
   public static void premain(String agentArgs, Instrumentation inst) {
     try {
@@ -109,6 +115,8 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
         jos.closeEntry();
       }
 
+      String skipClassString = System.getProperty("skipClasses", "");
+      skipClasses = Arrays.asList(skipClassString.replace(".", "/").split(" "));
       // Add the temporary JAR to the bootstrap classloader's search path
       inst.appendToBootstrapClassLoaderSearch(new JarFile(tempJarFile));
       System.out.println("BootstrapClass added to bootstrap classloader search path.");
@@ -147,22 +155,28 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     ClassVisitor cv = cw;
 
     // For debugging purposes
-    //    StringWriter sw = new StringWriter();
-    //    if ("org/example/Simulation".equals(className)) {
-    //      System.err.println("Adding TraceClassVisitor");
-    //
-    //      PrintWriter pw = new PrintWriter(System.err);
-    //      cv = new TraceClassVisitor(cw, new Textifier(), pw);
-    //    }
+    if (System.getProperty("debugBytecode") != null) {
+      if (System.getProperty("debugBytecode").replace(".", "/").equals(className)) {
+        System.err.println("Adding TraceClassVisitor");
+
+        PrintWriter pw = new PrintWriter(System.err);
+        cv = new TraceClassVisitor(cw, new Textifier(), pw);
+      }
+    }
     SimulationInstrumenatorVisitor simulationInstrumenatorVisitor =
         new SimulationInstrumenatorVisitor(cv);
     cr.accept(simulationInstrumenatorVisitor, ClassReader.EXPAND_FRAMES);
     // For debugging purposes
-    //    if(!simulationInstrumenatorVisitor.getChanges().isEmpty() ||
-    // className.startsWith("org/determinism")) {
-    //      System.err.println(simulationInstrumenatorVisitor.getClassName() + ": " +
-    // simulationInstrumenatorVisitor.getChanges());
-    //    }
+    if (System.getProperties().containsKey("debugClassLoader")) {
+      if ("all".equals(System.getProperty("debugClassLoader"))
+          || !simulationInstrumenatorVisitor.getChanges().isEmpty()
+          || className.startsWith("org/determinism")) {
+        System.err.println(
+            simulationInstrumenatorVisitor.getClassName()
+                + ": "
+                + simulationInstrumenatorVisitor.getChanges());
+      }
+    }
     return cw.toByteArray();
   }
 
@@ -239,7 +253,8 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
       if (className.equals("org/determinism4j/bootstrap/SimulationRandom")
           || className.equals("org/determinism4j/bootstrap/SimulationTime")
           || className.equals("org/determinism4j/bootstrap/SimulationThreads")
-          || className.startsWith("org/apache/maven/surefire")) {
+          || className.startsWith("org/apache/maven/surefire")
+          || skipClasses.contains(className)) {
         return mv;
       }
       // Prevent VirtualThread-unblocker thread from being started
