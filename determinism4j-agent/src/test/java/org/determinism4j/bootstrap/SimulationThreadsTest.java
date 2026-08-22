@@ -54,10 +54,7 @@ class SimulationThreadsTest {
 
   @Test
   void threadYield() {
-    ThreadFactory tf = Thread.ofVirtual().factory();
-    Thread thread = tf.newThread(Thread::yield);
-    assertThat(thread.getState()).isEqualTo(Thread.State.NEW);
-    thread.start();
+    Thread thread = Thread.ofVirtual().start(Thread::yield);
     Optional<Runnable> task = AgentSimulation.getNext();
     assertThat(thread.getState()).isEqualTo(Thread.State.RUNNABLE);
     assertThat(task).isPresent();

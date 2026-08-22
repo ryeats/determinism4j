@@ -39,13 +39,19 @@ import java.nio.file.StandardOpenOption;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Random;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+import org.determinism4j.net.EchoClient;
+import org.determinism4j.net.EchoServer;
 import org.junit.jupiter.api.Test;
 
 class AgentSimulationTest {
@@ -88,11 +94,11 @@ class AgentSimulationTest {
       ThreadFactory tf = Thread.ofVirtual().factory();
       ExecutorService executorService = Executors.newThreadPerTaskExecutor(tf);
 
-      executorService.submit(() -> contentiousTestMethod("a"));
-      executorService.submit(() -> contentiousTestMethod("b"));
-      executorService.submit(() -> contentiousTestMethod("c"));
-      executorService.submit(() -> contentiousTestMethod("d"));
-      executorService.submit(() -> contentiousTestMethod("e"));
+      Future<?> a = executorService.submit(() -> contentiousTestMethod("a"));
+      Future<?> b = executorService.submit(() -> contentiousTestMethod("b"));
+      Future<?> c = executorService.submit(() -> contentiousTestMethod("c"));
+      Future<?> d = executorService.submit(() -> contentiousTestMethod("d"));
+      Future<?> e = executorService.submit(() -> contentiousTestMethod("e"));
 
       AgentSimulation.start(Duration.ofSeconds(60), execFingerPrint);
       if (AgentSimulation.stepNonDeterminismWasDetected() >= 0) {
@@ -106,7 +112,24 @@ class AgentSimulationTest {
       LOG = new StringBuffer();
       LOCK = new ReentrantLock();
       assertThat(AgentSimulation.stepNonDeterminismWasDetected()).isLessThan(0);
+      assertThat(a).isDone();
+      assertThat(b).isDone();
+      assertThat(c).isDone();
+      assertThat(d).isDone();
+      assertThat(e).isDone();
     }
+  }
+
+  public static <T> CompletableFuture<T> toCompletableFuture(Future<T> future) {
+    return CompletableFuture.supplyAsync(
+        () -> {
+          try {
+            // This blocks the background thread until the Future completes
+            return future.get();
+          } catch (InterruptedException | ExecutionException e) {
+            throw new CompletionException(e);
+          }
+        });
   }
 
   public static void contentiousTestMethod(String id) {
@@ -161,9 +184,9 @@ class AgentSimulationTest {
 
       spawnVirtualThread(i++);
       LOG.append(id);
-      //
-      //      syncLocalNetworkIO(i++);
-      //      LOG.append(id);
+
+      syncLocalNetworkIO(i++);
+      LOG.append(id);
 
       // TODO class loading issue need to fix with something like what byte buddy uses
       //      nettyAsyncLocalNetworkIO(i++);
@@ -353,17 +376,17 @@ class AgentSimulationTest {
     }
   }
 
-  //  public static void syncLocalNetworkIO(int id, ExecutorService es) {
-  //    int port = Math.abs(new Random().nextInt() % 65535);
-  //    try (EchoServer server = new EchoServer(es, port)) {
-  //      Thread.sleep(1000);
-  //      EchoClient client = new EchoClient("localhost", port);
-  //      String resp = client.send(LOG.toString());
-  //      LOG.append(id);
-  //    } catch (IOException | InterruptedException e) {
-  //      throw new RuntimeException(e);
-  //    }
-  //  }
+  public static void syncLocalNetworkIO(int id) {
+    int port = Math.abs(new Random().nextInt() % 65535);
+    try (EchoServer server = new EchoServer(port)) {
+      Thread.sleep(1000);
+      EchoClient client = new EchoClient("localhost", port);
+      String resp = client.send(LOG.toString());
+      LOG.append(id);
+    } catch (IOException | InterruptedException e) {
+      throw new RuntimeException(e);
+    }
+  }
 
   //  public static void nettyAsyncLocalNetworkIO(int id)
   //          throws IOException, InterruptedException, ExecutionException {

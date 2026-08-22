@@ -33,7 +33,7 @@ Executors & Threads:
 - ~~Thread locals~~
 
 java.nio:
-- [ ] SocketImpl - extending Socket to make an in memory network
+- [x] SocketImpl - extending Socket to make an in memory network
 - [x] FileSystem - JimFS or https://github.com/marschall/memoryfilesystem
 - [ ] SelectorProvider or higher level equivalent - In Memory Netty LocalServerChannel,LocalChannel, LocalIoHandler.newFactory()
 

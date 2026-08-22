@@ -21,6 +21,10 @@ import static java.lang.Thread.State.WAITING;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketImpl;
+import java.net.SocketImplFactory;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -36,6 +40,7 @@ import java.util.function.Supplier;
 import org.determinism4j.bootstrap.SimulationRandom;
 import org.determinism4j.bootstrap.SimulationThreads;
 import org.determinism4j.bootstrap.SimulationTime;
+import org.determinism4j.net.InVmSocketImpl;
 
 public class AgentSimulation {
   private static final Class<?> VIRTUAL_THREAD_CLASS;
@@ -71,6 +76,20 @@ public class AgentSimulation {
       Field onWaitingList = VIRTUAL_THREAD_CLASS.getDeclaredField("onWaitingList");
       onWaitingList.setAccessible(true);
       ON_WAITING_LIST = onWaitingList;
+      Socket.setSocketImplFactory(
+          new SocketImplFactory() {
+            @Override
+            public SocketImpl createSocketImpl() {
+              return new InVmSocketImpl();
+            }
+          });
+      ServerSocket.setSocketFactory(
+          new SocketImplFactory() {
+            @Override
+            public SocketImpl createSocketImpl() {
+              return new InVmSocketImpl();
+            }
+          });
     } catch (Exception e) {
       throw new InternalError(e);
     }
