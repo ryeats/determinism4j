@@ -84,19 +84,28 @@ public class EchoServer implements Closeable {
         new SocketImplFactory() {
           @Override
           public SocketImpl createSocketImpl() {
-            return new InVmSocketImpl();
+            InVmSocketImpl socket = new InVmSocketImpl();
+            socket.setProfile(new NetworkProfile(1000, 100, 0.0, 1460));
+            return socket;
           }
         });
     ServerSocket.setSocketFactory(
         new SocketImplFactory() {
           @Override
           public SocketImpl createSocketImpl() {
-            return new InVmSocketImpl();
+            InVmSocketImpl socket = new InVmSocketImpl();
+            socket.setProfile(new NetworkProfile(1000, 100, 0.0, 1460));
+            return socket;
           }
         });
     EchoServer server = new EchoServer(4242);
     EchoClient client = new EchoClient("localhost", 4242);
-    System.out.println(client.send("test2"));
+    EchoClient client2 = new EchoClient("localhost", 4242);
+    System.out.println(
+        client.send(
+            "test2DSfasdfasdddasf4e534tsjsxvncfghrfgh123456890-=44323wqeqweqwe22222234234waedrawefasdfa3e42342q3adfawe34a3242a432aedfadf_qwerty"));
+    System.out.println(client2.send("tasdferqw3424"));
+    System.out.println(client.send("qwerqwer"));
     server.close();
   }
 }

@@ -52,6 +52,8 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import org.determinism4j.net.EchoClient;
 import org.determinism4j.net.EchoServer;
+import org.determinism4j.net.InVmNetworkRegistry;
+import org.determinism4j.net.NetworkProfile;
 import org.junit.jupiter.api.Test;
 
 class AgentSimulationTest {
@@ -76,17 +78,18 @@ class AgentSimulationTest {
   }
 
   @Test
-  void simpleSimulationStart() throws IOException {}
+  void simpleSimulationStart() {}
 
   @Test
   void start() throws IOException {
     String execFingerPrint = null;
+    InVmNetworkRegistry.setDefaultNetworkProfile(new NetworkProfile(2000, 1000, 0.1, 1400));
     for (int i = 0; i < 100; i++) {
       AgentSimulation.reset();
       LOCK = new ReentrantLock();
-      //    FS = FileSystems.getDefault();
+      //      FS = FileSystems.getDefault();
       FS = Jimfs.newFileSystem(Configuration.unix());
-      //      FS = MemoryFileSystemBuilder.newEmpty().build();
+      //      FS = MemoryFileSystemBuilder.newEmpty().build(); //seed = 6021896525204316492
       Path filePath = FS.getPath("./target/test.txt");
       Files.createDirectories(filePath.getParent());
       Files.write(
@@ -100,7 +103,11 @@ class AgentSimulationTest {
       Future<?> d = executorService.submit(() -> contentiousTestMethod("d"));
       Future<?> e = executorService.submit(() -> contentiousTestMethod("e"));
 
-      AgentSimulation.start(Duration.ofSeconds(60), execFingerPrint);
+      // These actually complete before all the cleanup is finished its possible to finish earlier
+      // just not sure if I could miss issues doing so.
+      //      AgentSimulation.setStateChecker(
+      //          () -> a.isDone() && b.isDone() && c.isDone() && d.isDone() && e.isDone());
+      AgentSimulation.start(Duration.ofSeconds(150), execFingerPrint);
       if (AgentSimulation.stepNonDeterminismWasDetected() >= 0) {
         // Non-deterministic
         System.out.print("ND" + AgentSimulation.stepNonDeterminismWasDetected() + "\t");
@@ -111,7 +118,7 @@ class AgentSimulationTest {
       System.out.println("\t" + AgentSimulation.getStepWorkLog());
       LOG = new StringBuffer();
       LOCK = new ReentrantLock();
-      assertThat(AgentSimulation.stepNonDeterminismWasDetected()).isLessThan(0);
+      assertThat(AgentSimulation.stepNonDeterminismWasDetected()).isEqualTo(-1);
       assertThat(a).isDone();
       assertThat(b).isDone();
       assertThat(c).isDone();
@@ -172,9 +179,6 @@ class AgentSimulationTest {
       //      secureRandomYield(i++);
       //      LOG.append(id);
 
-      //      synchronousFileIO(i++);
-      //      LOG.append(id);
-
       // TODO this is finky/broken not releasing resource?
       //      spawnScheduledThread(i++);
       //      LOG.append(id);
@@ -188,20 +192,21 @@ class AgentSimulationTest {
       syncLocalNetworkIO(i++);
       LOG.append(id);
 
+      asyncFileWrite(i++);
+      LOG.append(id);
+
+      asyncFileRead(i++);
+      LOG.append(id);
+
       // TODO class loading issue need to fix with something like what byte buddy uses
       //      nettyAsyncLocalNetworkIO(i++);
       //      LOG.append(id);
 
-      // TODO this is finky/broken not releasing resource?
-      // Thread.ofVirtual.threadFactory
-      //      asyncFileWrite(i++);
-      //      LOG.append(id);
-      //
-      //      asyncFileRead(i++);
-      //      LOG.append(id);
-
       // Below are a bunch of tests that will obviously introduce some level of indeterminism in
       // order to confirm that it can be detected
+
+      //      synchronousFileIO(i++);
+      //      LOG.append(id);
 
       //      synchronousNetworkIO(i++);
       //      LOG.append(id);

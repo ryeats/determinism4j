@@ -25,21 +25,42 @@ import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.net.SocketException;
 import java.net.SocketImpl;
+import java.net.SocketOptions;
+import java.net.SocketTimeoutException;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.determinism4j.bootstrap.SimulationTime;
 
 public class InVmSocketImpl extends SocketImpl {
-  private BlockingQueue<Integer> inboundQueue;
-  private BlockingQueue<Integer> outboundQueue;
+  private static final AtomicInteger CLIENT_PORT_COUNTER = new AtomicInteger(49152);
+  protected BlockingQueue<DataPacket> inboundQueue;
+  protected BlockingQueue<DataPacket> outboundQueue;
   private final BlockingQueue<InVmSocketImpl> connectionQueue = new LinkedBlockingQueue<>();
-  private boolean isServer = false;
+
+  private NetworkProfile profile = InVmNetworkRegistry.defaultNetworkProfile();
 
   // Stream implementations mapping Queue operations to standard I/O
   private InputStream inputStream;
   private OutputStream outputStream;
 
-  public static SocketImpl factory() {
-    return new InVmSocketImpl();
+  // Connection Lifecycle Flags
+  private volatile boolean isClosed = false;
+  private volatile boolean isRemoteClosed = false;
+  private volatile int soTimeout = 0; // 0 means infinite timeout
+
+  public boolean isServer() {
+    return isServer;
+  }
+
+  private boolean isServer = false;
+  private boolean isBound = false;
+
+  public InVmSocketImpl() {}
+
+  public InVmSocketImpl(NetworkProfile profile) {
+    this.profile = profile;
   }
 
   @Override
@@ -50,13 +71,15 @@ public class InVmSocketImpl extends SocketImpl {
   @Override
   protected void listen(int backlog) throws IOException {
     // Handled by the ServerSocket binding process
+    this.isServer = true;
   }
 
   @Override
-  protected void bind(InetAddress host, int port) throws IOException {
-    this.port = port;
-    this.isServer = true;
-    InVmNetworkRegistry.bind(port, this);
+  protected void bind(InetAddress host, int localport) throws IOException {
+    this.address = host;
+    this.localport = localport;
+    this.isBound = true;
+    InVmNetworkRegistry.bind(localport, this);
   }
 
   @Override
@@ -66,6 +89,7 @@ public class InVmSocketImpl extends SocketImpl {
 
   @Override
   protected void connect(InetAddress address, int port) throws IOException {
+    isServer = false;
     InVmSocketImpl serverImpl = InVmNetworkRegistry.fetchServer(port);
     if (serverImpl == null) {
       throw new ConnectException("Connection refused to port " + port);
@@ -74,11 +98,20 @@ public class InVmSocketImpl extends SocketImpl {
     // Create buffers for bidirectional pipe
     this.inboundQueue = new LinkedBlockingQueue<>();
     this.outboundQueue = new LinkedBlockingQueue<>();
+    this.address = address;
+    this.port = port;
+    if (this.localport == 0) {
+      this.localport = CLIENT_PORT_COUNTER.getAndIncrement();
+      InVmNetworkRegistry.bind(this.localport, this);
+      this.isBound = true;
+    }
 
-    // Create the twin socket representation for the server side
-    InVmSocketImpl serverAcceptedPeer = new InVmSocketImpl();
+    InVmSocketImpl serverAcceptedPeer = new InVmSocketImpl(this.profile);
     serverAcceptedPeer.inboundQueue = this.outboundQueue; // Server reads what client writes
     serverAcceptedPeer.outboundQueue = this.inboundQueue; // Server writes what client reads
+    serverAcceptedPeer.port = this.localport;
+    serverAcceptedPeer.address = address;
+    serverAcceptedPeer.localport = port;
 
     // Handshake: Hand the peer socket over to the server's accept queue
     serverImpl.connectionQueue.add(serverAcceptedPeer);
@@ -92,6 +125,9 @@ public class InVmSocketImpl extends SocketImpl {
 
       // Transfer the memory queues directly to the accepted client socket impl
       InVmSocketImpl target = (InVmSocketImpl) s;
+      target.port = clientPeer.port;
+      target.localport = this.port;
+      target.address = this.address;
       target.inboundQueue = clientPeer.inboundQueue;
       target.outboundQueue = clientPeer.outboundQueue;
     } catch (InterruptedException e) {
@@ -100,100 +136,202 @@ public class InVmSocketImpl extends SocketImpl {
     }
   }
 
+  public void setProfile(NetworkProfile profile) {
+    this.profile = profile;
+  }
+
+  // Handle standard SO_TIMEOUT options configuration
   @Override
-  protected InputStream getInputStream() throws IOException {
-    if (inputStream == null) {
-      inputStream = new BlockingQueueInputStream();
+  public void setOption(int optID, Object value) throws SocketException {
+    if (optID == SocketOptions.SO_TIMEOUT) {
+      this.soTimeout = (Integer) value;
     }
-    return inputStream;
+  }
+
+  @Override
+  public Object getOption(int optID) throws SocketException {
+    if (optID == SocketOptions.SO_TIMEOUT) {
+      return this.soTimeout;
+    }
+    return null;
   }
 
   @Override
   protected OutputStream getOutputStream() throws IOException {
     if (outputStream == null) {
-      outputStream = new BlockingQueueOutputStream();
+      outputStream = new SocketOutputStream();
     }
     return outputStream;
   }
 
   @Override
-  protected void close() throws IOException {
-    if (isServer) {
-      InVmNetworkRegistry.unbind(this.port);
+  protected InputStream getInputStream() throws IOException {
+    if (inputStream == null) {
+      inputStream = new SocketInputStream();
     }
-    // Signal EOF to streams by feeding termination flags if needed
+    return inputStream;
   }
 
-  // Boilerplate overrides required by SocketImpl base abstraction
+  @Override
+  public void close() throws IOException {
+    if (isClosed) {
+      return;
+    }
+    isClosed = true;
+
+    if (isBound) {
+      InVmNetworkRegistry.unbind(this.localport);
+      isBound = false;
+    }
+    if (outboundQueue != null) {
+      outboundQueue.add(DataPacket.createEof());
+    }
+  }
+
   @Override
   protected int available() throws IOException {
     return inboundQueue.size();
   }
 
   @Override
-  public void setOption(int optID, Object value) throws SocketException {}
-
-  @Override
-  public Object getOption(int optID) throws SocketException {
-    return null;
-  }
-
-  @Override
-  protected void connect(SocketAddress address, int timeout) throws IOException {
-    connect(((InetSocketAddress) address).getAddress(), ((InetSocketAddress) address).getPort());
+  protected void connect(SocketAddress addr, int timeout) throws IOException {
+    connect(((InetSocketAddress) addr).getAddress(), ((InetSocketAddress) addr).getPort());
   }
 
   @Override
   protected void sendUrgentData(int data) throws IOException {}
 
-  private class BlockingQueueInputStream extends InputStream {
+  private class SocketOutputStream extends OutputStream {
     @Override
-    public int read() throws IOException {
-      try {
-        return inboundQueue.take();
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        throw new InterruptedIOException("Read interrupted");
-      }
+    public void write(int b) throws IOException {
+      write(new byte[] {(byte) b}, 0, 1);
     }
 
     @Override
-    public int read(byte[] b, int off, int len) throws IOException {
-      if (b == null) throw new NullPointerException();
-      if (off < 0 || len < 0 || len > b.length - off) throw new IndexOutOfBoundsException();
-      if (len == 0) return 0;
+    public void write(byte[] b, int off, int len) throws IOException {
+      if (isClosed) {
+        throw new SocketException("Socket is closed");
+      }
+      if (isRemoteClosed) {
+        throw new SocketException("Broken pipe: Remote peer closed connection");
+      }
+      if (b == null) {
+        throw new NullPointerException();
+      }
+      if (off < 0 || len < 0 || len > b.length - off) {
+        throw new IndexOutOfBoundsException();
+      }
+      if (len == 0) {
+        return;
+      }
 
-      try {
-        // Block until at least one byte is available
-        int firstByte = inboundQueue.take();
-        if (firstByte == -1) return -1; // End of stream signal
-        b[off] = (byte) firstByte;
+      int bytesSent = 0;
+      // Fragment your original broad payload into the max segment size segments
+      while (bytesSent < len) {
+        int chunkLen = Math.min(profile.maxSegmentSize(), len - bytesSent);
+        byte[] segmentPayload = new byte[chunkLen];
+        System.arraycopy(b, off + bytesSent, segmentPayload, 0, chunkLen);
 
-        // Drain any remaining bytes currently waiting in the buffer without blocking again
-        int bytesRead = 1;
-        while (bytesRead < len) {
-          Integer nextByte = inboundQueue.poll(); // Non-blocking check
-          if (nextByte == null) break;
-          if (nextByte == -1) return bytesRead; // Hit EOF marker
-          b[off + bytesRead] = (nextByte.byteValue());
-          bytesRead++;
+        // Every individual segment chunk calculates its own unique network delay
+        long deliveryTime = SimulationTime.onCurrentTimeMillis() + profile.calculateDelay();
+
+        try {
+          outboundQueue.put(DataPacket.createData(segmentPayload, deliveryTime));
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+          throw new InterruptedIOException("Write interrupted");
         }
-        return bytesRead;
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        throw new InterruptedIOException("Bulk read interrupted");
+        bytesSent += chunkLen;
       }
     }
   }
 
-  private class BlockingQueueOutputStream extends OutputStream {
+  private class SocketInputStream extends InputStream {
+    // Buffer to store leftover bytes when a data packet is larger than the requested read
+    // size
+    private byte[] residualBuffer = new byte[0];
+    private int residualOffset = 0;
+
     @Override
-    public void write(int b) throws IOException {
+    public int read() throws IOException {
+      byte[] oneByte = new byte[1];
+      int count = read(oneByte, 0, 1);
+      return (count == -1) ? -1 : (oneByte[0] & 0xFF);
+    }
+
+    @Override
+    public int read(byte[] b, int off, int len) throws IOException {
+      if (isClosed) {
+        throw new SocketException("Socket is closed");
+      }
+      if (b == null) {
+        throw new NullPointerException();
+      }
+      if (off < 0 || len < 0 || len > b.length - off) {
+        throw new IndexOutOfBoundsException();
+      }
+      if (len == 0) {
+        return 0;
+      }
+
+      // 1. Drain residual data left over from the last packet fetch
+      int residualAvailable = residualBuffer.length - residualOffset;
+      if (residualAvailable > 0) {
+        int bytesToCopy = Math.min(len, residualAvailable);
+        System.arraycopy(residualBuffer, residualOffset, b, off, bytesToCopy);
+        residualOffset += bytesToCopy;
+        return bytesToCopy;
+      }
+
+      // If remote side sent EOF earlier, return immediately
+      if (isRemoteClosed) {
+        return -1;
+      }
+
       try {
-        outboundQueue.put(b & 0xFF);
+        // 2. Pull only the *next immediate segment chunk* from the network pipe
+        DataPacket packet;
+        if (soTimeout > 0) {
+          packet = inboundQueue.poll(soTimeout, TimeUnit.MILLISECONDS);
+          if (packet == null) {
+            throw new SocketTimeoutException("Read timed out after " + soTimeout + " ms");
+          }
+        } else {
+          packet = inboundQueue.take();
+        }
+
+        // 3. Catch structural shutdown sentinels (TCP FIN equivalents)
+        if (packet.isEof()) {
+          isRemoteClosed = true;
+          return -1;
+        }
+
+        // 4. Block the virtual thread until *this particular chunk's* delay expires
+        long now = SimulationTime.onCurrentTimeMillis();
+        if (packet.targetDeliveryTime() > now) {
+          Thread.sleep(packet.targetDeliveryTime() - now);
+        }
+
+        byte[] payload = packet.payload();
+
+        // 5. Deliver only this partial segment chunk to the application layer.
+        // If the application asked for more data than this single chunk contains,
+        // it returns immediately with a partial read count. The app must call read() again
+        // to pull the next delayed chunk.
+        if (payload.length <= len) {
+          System.arraycopy(payload, 0, b, off, payload.length);
+          return payload.length;
+        }
+
+        // 5. If the individual chunk itself exceeds the read target, partition it
+        System.arraycopy(payload, 0, b, off, len);
+        residualBuffer = payload;
+        residualOffset = len;
+        return len;
+
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
-        throw new IOException("Write interrupted");
+        return -1;
       }
     }
   }

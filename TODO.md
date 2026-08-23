@@ -33,8 +33,9 @@ Executors & Threads:
 - ~~Thread locals~~
 
 java.nio:
-- [x] SocketImpl - extending Socket to make an in memory network
+- [x] SocketImpl - extend SocketImpl to make an in memory network
 - [x] FileSystem - JimFS or https://github.com/marschall/memoryfilesystem
+- [ ] DatagramSocketImpl - extend DatagramSocketImpl to make an in memory network
 - [ ] SelectorProvider or higher level equivalent - In Memory Netty LocalServerChannel,LocalChannel, LocalIoHandler.newFactory()
 
 ImmutableCollections:

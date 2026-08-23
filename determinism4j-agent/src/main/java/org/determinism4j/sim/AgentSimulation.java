@@ -23,7 +23,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.net.SocketImpl;
 import java.net.SocketImplFactory;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -76,20 +75,8 @@ public class AgentSimulation {
       Field onWaitingList = VIRTUAL_THREAD_CLASS.getDeclaredField("onWaitingList");
       onWaitingList.setAccessible(true);
       ON_WAITING_LIST = onWaitingList;
-      Socket.setSocketImplFactory(
-          new SocketImplFactory() {
-            @Override
-            public SocketImpl createSocketImpl() {
-              return new InVmSocketImpl();
-            }
-          });
-      ServerSocket.setSocketFactory(
-          new SocketImplFactory() {
-            @Override
-            public SocketImpl createSocketImpl() {
-              return new InVmSocketImpl();
-            }
-          });
+      Socket.setSocketImplFactory((SocketImplFactory) InVmSocketImpl::new);
+      ServerSocket.setSocketFactory((SocketImplFactory) InVmSocketImpl::new);
     } catch (Exception e) {
       throw new InternalError(e);
     }
