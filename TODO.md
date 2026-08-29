@@ -25,12 +25,15 @@ Random:
 Executors & Threads:
 - [x] Executors.defaultThreadFactory() - virtual thread ThreadFactory
 - [x] Thread.ofVirtual().scheduler - initialize field with the simulations deterministic scheduler #TODO this currently is initialized extremely late 
+- [X] CompletableFuture.defaultExecutor()
 - [ ] Thread.ofPlatform()
 - [ ] new Thread(...)
-- [ ] ForkJoinPool, .stream().parallel() and anything that extends Thread
 - [ ] Timer
-- ~~Classes that extend Thread~~
-- ~~Thread locals~~
+- [ ] SubmissionPublisher() uses ForkJoinPool.asyncCommonPool() - tricky to replace
+- [ ] CompleteableFuture.delayedExecutor(...), CompletableFuture.orTimeout(...) usage of ForkJoinPool.scheduleDelayedTask(new ScheduledForkJoinTask<Void>(...)) 
+- ~~Classes that extend ForkJoinTask~~ AbstractTask, CountedCompleter, RecursiveTask, CountedCompleter, Collection.parallelStream(), Stream.parallel(), ScheduledForkJoinTask
+- ~~Classes that extend Thread~~ internal cForkJoinWorkerThread, PrivilegedThread, PrivilegedThreadFactory, TimerThread, DelayScheduler
+- ~~ThreadLocal~~
 
 java.nio:
 - [x] SocketImpl - extend SocketImpl to make an in memory network

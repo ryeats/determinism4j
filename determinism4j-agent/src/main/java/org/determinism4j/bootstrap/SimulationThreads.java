@@ -89,7 +89,7 @@ public class SimulationThreads implements Executor {
     return new PriorityQueue<>();
   }
 
-  public static Executor executor() {
+  public static Executor vThreadScheduler() {
     return EXECUTOR;
   }
 

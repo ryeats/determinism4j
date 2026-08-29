@@ -28,8 +28,13 @@ import java.net.SocketImpl;
 import java.net.SocketOptions;
 import java.net.SocketTimeoutException;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.determinism4j.bootstrap.SimulationTime;
 
@@ -38,6 +43,8 @@ public class InVmSocketImpl extends SocketImpl {
   protected BlockingQueue<DataPacket> inboundQueue;
   protected BlockingQueue<DataPacket> outboundQueue;
   private final BlockingQueue<InVmSocketImpl> connectionQueue = new LinkedBlockingQueue<>();
+  private static final ExecutorService executorService =
+      Executors.newVirtualThreadPerTaskExecutor();
 
   private NetworkProfile profile = InVmNetworkRegistry.defaultNetworkProfile();
 
@@ -90,7 +97,12 @@ public class InVmSocketImpl extends SocketImpl {
   @Override
   protected void connect(InetAddress address, int port) throws IOException {
     isServer = false;
-    InVmSocketImpl serverImpl = InVmNetworkRegistry.fetchServer(port);
+    InVmSocketImpl serverImpl;
+    try {
+      serverImpl = InVmNetworkRegistry.fetchServer(port);
+    } catch (InterruptedException e) {
+      throw new InterruptedIOException("Connect interrupted");
+    }
     if (serverImpl == null) {
       throw new ConnectException("Connection refused to port " + port);
     }
@@ -132,8 +144,12 @@ public class InVmSocketImpl extends SocketImpl {
       target.outboundQueue = clientPeer.outboundQueue;
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new SocketException("Accept interrupted");
+      throw new InterruptedIOException("Accept interrupted");
     }
+  }
+
+  public NetworkProfile profile() {
+    return profile;
   }
 
   public void setProfile(NetworkProfile profile) {
@@ -195,7 +211,31 @@ public class InVmSocketImpl extends SocketImpl {
 
   @Override
   protected void connect(SocketAddress addr, int timeout) throws IOException {
-    connect(((InetSocketAddress) addr).getAddress(), ((InetSocketAddress) addr).getPort());
+    InetAddress inetAddr = ((InetSocketAddress) addr).getAddress();
+    int port = ((InetSocketAddress) addr).getPort();
+    Future<Boolean> future =
+        executorService.submit(
+            () -> {
+              connect(inetAddr, port);
+              return true;
+            });
+
+    try {
+      if (timeout == 0) {
+        future.get();
+      } else {
+        future.get(timeout, TimeUnit.MILLISECONDS);
+      }
+    } catch (TimeoutException e) {
+      close();
+      throw new SocketTimeoutException("Connection to " + inetAddr + ":" + port + " timed out");
+    } catch (ExecutionException e) {
+      close();
+      throw new RuntimeException(e);
+    } catch (InterruptedException e) {
+      close();
+      throw new InterruptedIOException("Closed by interrupt");
+    }
   }
 
   @Override

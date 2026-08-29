@@ -22,6 +22,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -32,6 +34,7 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.LockSupport;
 import java.util.concurrent.locks.ReentrantLock;
 import org.determinism4j.sim.AgentSimulation;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 class SimulationThreadsTest {
@@ -370,6 +373,100 @@ class SimulationThreadsTest {
       task.get().run();
       task = AgentSimulation.getNext();
     }
+    assertThat(taskFuture).isDone();
+  }
+
+  @Test
+  void completableFutureDefaultExecutor() {
+    Executor executor = new CompletableFuture<Void>().defaultExecutor();
+    executor.execute(Thread::yield);
+    Optional<Runnable> task = AgentSimulation.getNext();
+    assertThat(task).isPresent();
+    while (task.isPresent()) {
+      task.get().run();
+      task = AgentSimulation.getNext();
+    }
+  }
+
+  @Test
+  void completableFutureThenRunAsync() {
+    CompletableFuture<Void> initialFuture = new CompletableFuture<Void>().newIncompleteFuture();
+    CompletableFuture<Void> followOnFuture = initialFuture.thenRunAsync(Thread::yield);
+    initialFuture.complete(null);
+    Optional<Runnable> task = AgentSimulation.getNext();
+    assertThat(followOnFuture).isNotDone();
+    assertThat(task).isPresent();
+    while (task.isPresent()) {
+      task.get().run();
+      task = AgentSimulation.getNext();
+    }
+    assertThat(followOnFuture).isDone();
+  }
+
+  @Disabled
+  @Test
+  void completableFutureOrTimeout() {
+    CompletableFuture<Void> initialFuture = new CompletableFuture<Void>().newIncompleteFuture();
+    CompletableFuture<Void> followOnFuture = initialFuture.orTimeout(1000, TimeUnit.MILLISECONDS);
+    //    initialFuture.complete(null);
+    //    Optional<Runnable> task = AgentSimulation.getNext();
+    //    assertThat(followOnFuture).isNotDone();
+    //    assertThat(task).isPresent();
+    //    while (task.isPresent()) {
+    //      task.get().run();
+    //      task = AgentSimulation.getNext();
+    //    }
+    //    assertThat(followOnFuture).isDone();
+  }
+
+  @Disabled
+  @Test
+  void completableFutureDelayedExecutor() {
+    Executor executor = CompletableFuture.delayedExecutor(1000, TimeUnit.MILLISECONDS);
+    executor.execute(Thread::yield);
+    //    CompletableFuture<Void> followOnFuture =
+    // initialFuture.thenRunAsync(()->{Thread.yield();});
+    //    initialFuture.complete(null);
+    //    Optional<Runnable> task = AgentSimulation.getNext();
+    //    assertThat(followOnFuture).isNotDone();
+    //    assertThat(task).isPresent();
+    //    while (task.isPresent()) {
+    //      task.get().run();
+    //      task = AgentSimulation.getNext();
+    //    }
+    //    assertThat(followOnFuture).isDone();
+  }
+
+  @Test
+  void completableFutureRunAsync() {
+    CompletableFuture<Void> taskFuture = CompletableFuture.runAsync(Thread::yield);
+    Optional<Runnable> task = AgentSimulation.getNext();
+    assertThat(taskFuture).isNotDone();
+    assertThat(task).isPresent();
+    while (task.isPresent()) {
+      task.get().run();
+      task = AgentSimulation.getNext();
+    }
+    assertThat(taskFuture).isDone();
+  }
+
+  @Test
+  void completableFutureSupplyAsync() {
+    CompletableFuture<Void> taskFuture =
+        CompletableFuture.supplyAsync(
+                () -> {
+                  return "Done";
+                })
+            .thenAcceptAsync(
+                (s) -> {
+                  return;
+                });
+    Optional<Runnable> task = AgentSimulation.getNext();
+    task.get().run();
+    assertThat(taskFuture).isNotDone();
+    task = AgentSimulation.getNext();
+    assertThat(task).isPresent();
+    task.get().run();
     assertThat(taskFuture).isDone();
   }
 

@@ -18,29 +18,28 @@ package org.determinism4j.net;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-// TODO connection remote close logic
-// TODO connection (local)timeout error logic
-// TODO add individual network latency chaos
 public class InVmNetworkRegistry {
   // Maps a port number to the SocketImpl listening on it
   private static final Map<Integer, InVmSocketImpl> registry = new ConcurrentHashMap<>();
   private static NetworkProfile defaultNetworkProfile = new NetworkProfile(100, 50, .05, 1460);
+  private static BindHandler bindHandler = new NOOP();
 
   public static void bind(int port, InVmSocketImpl impl) {
     if (registry.putIfAbsent(port, impl) != null) {
       throw new RuntimeException("Port already in use: " + port);
     }
+    bindHandler.bind(port, impl);
   }
 
   public static void unbind(int port) {
     registry.remove(port);
+    bindHandler.unbind(port);
   }
 
-  public static InVmSocketImpl fetchServer(int port) {
+  public static InVmSocketImpl fetchServer(int port) throws InterruptedException {
     InVmSocketImpl socketImpl = registry.get(port);
     if (socketImpl.isServer()) {
-      // TODO add connection blocking logic to cause connection timeouts
-      // TODO connection failure logic
+      Thread.sleep(socketImpl.profile().latencyMs());
       return socketImpl;
     } else {
       return null;
@@ -48,8 +47,9 @@ public class InVmNetworkRegistry {
   }
 
   public static void broadcastUpdate(int latency, int jitter, double loss, int maxSegmentSize) {
+    setDefaultNetworkProfile(new NetworkProfile(latency, jitter, loss, maxSegmentSize));
     for (InVmSocketImpl socket : registry.values()) {
-      socket.setProfile(new NetworkProfile(latency, jitter, loss, maxSegmentSize));
+      socket.setProfile(defaultNetworkProfile());
     }
     System.out.printf("Network change: Delay=%dms, Loss=%.1f%%%n", latency, loss * 100);
   }
@@ -60,5 +60,17 @@ public class InVmNetworkRegistry {
 
   public static void setDefaultNetworkProfile(NetworkProfile defaultNetworkProfile) {
     InVmNetworkRegistry.defaultNetworkProfile = defaultNetworkProfile;
+  }
+
+  public static void setBindHandler(BindHandler bindHandler) {
+    InVmNetworkRegistry.bindHandler = bindHandler;
+  }
+
+  private static class NOOP implements BindHandler {
+    @Override
+    public void bind(int port, InVmSocketImpl impl) {}
+
+    @Override
+    public void unbind(int port) {}
   }
 }

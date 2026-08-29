@@ -384,11 +384,10 @@ class AgentSimulationTest {
   public static void syncLocalNetworkIO(int id) {
     int port = Math.abs(new Random().nextInt() % 65535);
     try (EchoServer server = new EchoServer(port)) {
-      Thread.sleep(1000);
       EchoClient client = new EchoClient("localhost", port);
       String resp = client.send(LOG.toString());
       LOG.append(id);
-    } catch (IOException | InterruptedException e) {
+    } catch (IOException e) {
       throw new RuntimeException(e);
     }
   }

@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -157,7 +158,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     // For debugging purposes
     if (System.getProperty("debugBytecode") != null) {
       if (System.getProperty("debugBytecode").replace(".", "/").equals(className)) {
-        System.err.println("Adding TraceClassVisitor");
+        System.err.println("Adding TraceClassVisitor for " + className);
 
         PrintWriter pw = new PrintWriter(System.err);
         cv = new TraceClassVisitor(cw, new Textifier(), pw);
@@ -190,6 +191,8 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
         Type.getObjectType(Thread.class.getName().replace('.', '/'));
     public static final Type OF_VIRTUAL_CLASS =
         Type.getObjectType(Thread.Builder.OfVirtual.class.getName().replace('.', '/'));
+    public static final Type EXECUTORS_CLASS =
+        Type.getObjectType(Executors.class.getName().replace('.', '/'));
     private final Method ofVirtual;
     private final Method factory;
     private final Method onCurrentMillis;
@@ -198,7 +201,8 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     private final Method schedule;
     private final Method afterYieldHook;
     private final Method getRandom;
-    private final Method executor;
+    private final Method vThreadScheduler;
+    private final Method executorService;
     private String className = "";
     private final List<String> changes = new ArrayList<>();
 
@@ -221,7 +225,10 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
         factory = Method.getMethod(Thread.Builder.class.getDeclaredMethod("factory"));
         onInstantNow = Method.getMethod(SimulationTime.class.getDeclaredMethod("onInstantNow"));
         getRandom = Method.getMethod(SimulationRandom.class.getDeclaredMethod("getRandom"));
-        executor = Method.getMethod(SimulationThreads.class.getDeclaredMethod("executor"));
+        vThreadScheduler =
+            Method.getMethod(SimulationThreads.class.getDeclaredMethod("vThreadScheduler"));
+        executorService =
+            Method.getMethod(Executors.class.getDeclaredMethod("newVirtualThreadPerTaskExecutor"));
         schedule =
             Method.getMethod(
                 SimulationThreads.class.getDeclaredMethod(
@@ -259,7 +266,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
       }
       // Prevent VirtualThread-unblocker thread from being started
       if ("java/lang/VirtualThread".equals(className) && "<clinit>".equals(name)) {
-        // Return a visitor specifically for to modify the static block of the VirtualThread class
+        // Return a visitor to modify the static block of the VirtualThread class
         return new MethodVisitor(Opcodes.ASM9, mv) {
 
           @Override
@@ -289,7 +296,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
           protected void onMethodEnter() {
             // Ensure the constructor executes successfully before injecting field injection
             loadThis();
-            invokeStatic(SIM_THREADS_CLASS, executor);
+            invokeStatic(SIM_THREADS_CLASS, vThreadScheduler);
 
             mv.visitFieldInsn(
                 Opcodes.PUTFIELD,
@@ -367,6 +374,27 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
             invokeStatic(THREAD_CLASS, ofVirtual);
             invokeInterface(OF_VIRTUAL_CLASS, factory);
             changes.add("default-thread-factory");
+          } else if (owner.equals("java/util/concurrent/CompletableFuture")
+              && "defaultExecutor".equals(name)) {
+            super.pop(); // Pop the CompletableFuture instance
+            invokeStatic(EXECUTORS_CLASS, executorService);
+            changes.add("complet-future-default-exec");
+          } else if (owner.equals("java/util/concurrent/CompletableFuture")
+              && name.equals("supplyAsync")
+              && descriptor.equals(
+                  "(Ljava/util/function/Supplier;)Ljava/util/concurrent/CompletableFuture;")) {
+            invokeStatic(EXECUTORS_CLASS, executorService);
+            String newDescriptor =
+                "(Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;";
+            super.visitMethodInsn(opcode, owner, name, newDescriptor, isInterface);
+          } else if (owner.equals("java/util/concurrent/CompletableFuture")
+              && name.equals("runAsync")
+              && descriptor.equals(
+                  "(Ljava/lang/Runnable;)Ljava/util/concurrent/CompletableFuture;")) {
+            invokeStatic(EXECUTORS_CLASS, executorService);
+            String newDescriptor =
+                "(Ljava/lang/Runnable;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;";
+            super.visitMethodInsn(opcode, owner, name, newDescriptor, isInterface);
           } else {
             super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
           }
