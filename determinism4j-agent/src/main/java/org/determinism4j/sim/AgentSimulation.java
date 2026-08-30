@@ -213,13 +213,11 @@ public class AgentSimulation {
     AgentSimulation.stateChecker = stateChecker;
   }
 
-  public static void addChaos(Runnable toggle, Duration delay, Duration duration) {
-    addChaos(toggle, toggle, delay, duration);
-  }
-
   public static void addChaos(Runnable start, Runnable stop, Duration delay, Duration duration) {
     scheduler.schedule(start, delay.toMillis(), TimeUnit.MILLISECONDS);
-    scheduler.schedule(stop, delay.plus(duration).toMillis(), TimeUnit.MILLISECONDS);
+    if (stop != null) {
+      scheduler.schedule(stop, delay.plus(duration).toMillis(), TimeUnit.MILLISECONDS);
+    }
   }
 
   public static Duration getDuration() {

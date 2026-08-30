@@ -29,13 +29,15 @@ Executors & Threads:
 - [ ] Thread.ofPlatform()
 - [ ] new Thread(...)
 - [ ] Timer
-- [ ] SubmissionPublisher() uses ForkJoinPool.asyncCommonPool() - tricky to replace
-- [ ] CompleteableFuture.delayedExecutor(...), CompletableFuture.orTimeout(...) usage of ForkJoinPool.scheduleDelayedTask(new ScheduledForkJoinTask<Void>(...)) 
-- ~~Classes that extend ForkJoinTask~~ AbstractTask, CountedCompleter, RecursiveTask, CountedCompleter, Collection.parallelStream(), Stream.parallel(), ScheduledForkJoinTask
 - ~~Classes that extend Thread~~ internal cForkJoinWorkerThread, PrivilegedThread, PrivilegedThreadFactory, TimerThread, DelayScheduler
 - ~~ThreadLocal~~
 
-java.nio:
+ForkjoinPool:
+- [ ] SubmissionPublisher() uses ForkJoinPool.asyncCommonPool() - tricky to replace
+- [ ] CompleteableFuture.delayedExecutor(...), CompletableFuture.orTimeout(...) usage of ForkJoinPool.scheduleDelayedTask(new ScheduledForkJoinTask<Void>(...)) 
+- Classes that extend ForkJoinTask AbstractTask, CountedCompleter, RecursiveTask, CountedCompleter, Collection.parallelStream(), Stream.parallel(), ScheduledForkJoinTask
+
+java.nio, java.io, java.net:
 - [x] SocketImpl - extend SocketImpl to make an in memory network
 - [x] FileSystem - JimFS or https://github.com/marschall/memoryfilesystem
 - [ ] DatagramSocketImpl - extend DatagramSocketImpl to make an in memory network
