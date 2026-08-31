@@ -209,8 +209,20 @@ public class AgentSimulation {
     testTasks.add(scheduler.schedule(runnable, delay.toMillis(), TimeUnit.MILLISECONDS));
   }
 
+  public static List<Future<?>> getTestTasks() {
+    return testTasks;
+  }
+
   public static void setStateChecker(Supplier<Boolean> stateChecker) {
     AgentSimulation.stateChecker = stateChecker;
+  }
+
+  public static void addChaos(Irreversible chaosTask, Duration delay, Duration duration) {
+    addChaos(chaosTask, null, delay, duration);
+  }
+
+  public static void addChaos(Reversible chaosTask, Duration delay, Duration duration) {
+    addChaos(chaosTask, chaosTask, delay, duration);
   }
 
   public static void addChaos(Runnable start, Runnable stop, Duration delay, Duration duration) {

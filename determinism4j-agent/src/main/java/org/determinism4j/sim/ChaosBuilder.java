@@ -50,7 +50,7 @@ public class ChaosBuilder {
     return new ChaosTrigger<>(trigger);
   }
 
-  public static class ChaosTrigger<T> implements Runnable {
+  public static class ChaosTrigger<T> implements Irreversible {
     private final AtomicBoolean triggered = new AtomicBoolean(false);
     private final Runnable trigger;
     private Consumer<T> setter;
@@ -69,10 +69,6 @@ public class ChaosBuilder {
       this.setter = setter::apply;
     }
 
-    public boolean armed() {
-      return !triggered.get();
-    }
-
     public Runnable build() {
       return this;
     }
@@ -86,6 +82,11 @@ public class ChaosBuilder {
       }
     }
 
+    @Override
+    public boolean isTriggered() {
+      return triggered.get();
+    }
+
     public ChaosReversibleTrigger<T> getter(Supplier<T> original) {
       return new ChaosReversibleTrigger<>(trigger, setter, original);
     }
@@ -95,7 +96,7 @@ public class ChaosBuilder {
     }
   }
 
-  public static class ChaosReversibleTrigger<T> implements Runnable {
+  public static class ChaosReversibleTrigger<T> implements Reversible {
     private final AtomicBoolean triggered = new AtomicBoolean(false);
     private final Consumer<T> setter;
     private final Supplier<T> original;
@@ -127,10 +128,6 @@ public class ChaosBuilder {
       this.original = () -> defaultValue;
     }
 
-    public boolean armed() {
-      return !triggered.get();
-    }
-
     public Runnable build() {
       return this;
     }
@@ -143,6 +140,11 @@ public class ChaosBuilder {
       } else if (triggered.compareAndSet(true, false)) {
         setter.accept(value);
       }
+    }
+
+    @Override
+    public boolean isTriggered() {
+      return triggered.get();
     }
   }
 
