@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
+import org.determinism4j.bootstrap.SimulationRandom;
 
 public class ChaosBuilder {
 
@@ -29,9 +30,23 @@ public class ChaosBuilder {
     this.rand = rand;
   }
 
+  public ChaosBuilder() {
+    this.rand = SimulationRandom.getRandom();
+  }
+
+  // TODO currently just uses uniform distribution but could add a builder for other random
+  // distributions
   @SafeVarargs
-  public final <T extends Number> ValueGenerator<T> discrete(T... discreteValues) {
+  public final <T> ValueGenerator<T> discrete(T... discreteValues) {
     return new ValueGenerator<>(() -> discreteValues[rand.nextInt(0, discreteValues.length)]);
+  }
+
+  public final ValueGenerator<Boolean> bool() {
+    return new ValueGenerator<>(rand::nextBoolean);
+  }
+
+  public final ValueGenerator<Float> range(Float origin, Float bound) {
+    return new ValueGenerator<>(() -> rand.nextFloat(origin, bound));
   }
 
   public final ValueGenerator<Double> range(Double origin, Double bound) {
@@ -69,7 +84,7 @@ public class ChaosBuilder {
       this.setter = setter::apply;
     }
 
-    public Runnable build() {
+    public Irreversible build() {
       return this;
     }
 
@@ -78,7 +93,7 @@ public class ChaosBuilder {
       if (triggered.compareAndSet(false, true)) {
         trigger.run();
       } else {
-        throw new IllegalStateException("This chaos cannot be rerun multiple times.");
+        throw new IllegalStateException("This ChaosTask cannot be rerun multiple times.");
       }
     }
 
@@ -102,6 +117,7 @@ public class ChaosBuilder {
     private final Supplier<T> original;
     private final Runnable trigger;
     private T value;
+    private Consumer<Reversible> callback;
 
     public ChaosReversibleTrigger(Runnable trigger, Consumer<T> setter, Supplier<T> original) {
       this.trigger = trigger;
@@ -128,7 +144,7 @@ public class ChaosBuilder {
       this.original = () -> defaultValue;
     }
 
-    public Runnable build() {
+    public Reversible build() {
       return this;
     }
 
@@ -139,12 +155,23 @@ public class ChaosBuilder {
         trigger.run();
       } else if (triggered.compareAndSet(true, false)) {
         setter.accept(value);
+        if (callback != null) {
+          try {
+            callback.accept(this);
+          } catch (Exception ignore) {
+          }
+        }
       }
     }
 
     @Override
     public boolean isTriggered() {
       return triggered.get();
+    }
+
+    @Override
+    public void setResetCallback(Consumer<Reversible> callback) {
+      this.callback = callback;
     }
   }
 

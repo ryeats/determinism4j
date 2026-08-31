@@ -15,4 +15,8 @@
  */
 package org.determinism4j.sim;
 
-public interface Reversible extends ChaosTask {}
+import java.util.function.Consumer;
+
+public interface Reversible extends ChaosTask {
+  void setResetCallback(Consumer<Reversible> callback);
+}
