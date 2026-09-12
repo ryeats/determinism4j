@@ -18,9 +18,19 @@ package org.determinism4j.net;
 import java.util.random.RandomGenerator;
 import org.determinism4j.bootstrap.SimulationRandom;
 
-public record NetworkProfile(int latencyMs, int jitterMs, double lossRate, int maxSegmentSize) {
-
+public class NetworkProfile {
+  int latencyMs;
+  int jitterMs;
+  double lossRate;
+  int maxSegmentSize;
   private static final RandomGenerator rand = SimulationRandom.getRandom();
+
+  public NetworkProfile(int latencyMs, int jitterMs, double lossRate, int maxSegmentSize) {
+    this.latencyMs = latencyMs;
+    this.jitterMs = jitterMs;
+    this.lossRate = lossRate;
+    this.maxSegmentSize = maxSegmentSize;
+  }
 
   public long calculateDelay() {
     if (jitterMs <= 0) return latencyMs;
@@ -31,5 +41,37 @@ public record NetworkProfile(int latencyMs, int jitterMs, double lossRate, int m
   public boolean shouldDrop() {
     if (lossRate <= 0.0) return false;
     return rand.nextDouble() < lossRate;
+  }
+
+  public int latencyMs() {
+    return latencyMs;
+  }
+
+  public void setLatencyMs(int latencyMs) {
+    this.latencyMs = latencyMs;
+  }
+
+  public int jitterMs() {
+    return jitterMs;
+  }
+
+  public void setJitterMs(int jitterMs) {
+    this.jitterMs = jitterMs;
+  }
+
+  public double lossRate() {
+    return lossRate;
+  }
+
+  public void setLossRate(double lossRate) {
+    this.lossRate = lossRate;
+  }
+
+  public int maxSegmentSize() {
+    return maxSegmentSize;
+  }
+
+  public void setMaxSegmentSize(int maxSegmentSize) {
+    this.maxSegmentSize = maxSegmentSize;
   }
 }

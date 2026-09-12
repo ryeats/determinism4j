@@ -13,6 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.determinism4j.sim;
+package org.determinism4j.sim.chaos;
 
-public interface Irreversible extends ChaosTask {}
+public interface Irreversible {}

@@ -39,7 +39,11 @@ import java.util.function.Supplier;
 import org.determinism4j.bootstrap.SimulationRandom;
 import org.determinism4j.bootstrap.SimulationThreads;
 import org.determinism4j.bootstrap.SimulationTime;
+import org.determinism4j.net.InVmNetworkRegistry;
 import org.determinism4j.net.InVmSocketImpl;
+import org.determinism4j.net.NetworkChaosHandler;
+import org.determinism4j.sim.chaos.ChaosBuilder;
+import org.determinism4j.sim.chaos.ChaosScheduler;
 
 public class AgentSimulation {
   private static final Class<?> VIRTUAL_THREAD_CLASS;
@@ -53,11 +57,12 @@ public class AgentSimulation {
   private static String previousWorkLog;
   private static int nonDeterminismDetected = -1;
   private static final ScheduledExecutorService scheduler =
-      Executors.newSingleThreadScheduledExecutor();
+      Executors.newScheduledThreadPool(0, Thread.ofVirtual().factory());
   private static Duration duration;
   private static final List<Future<?>> testTasks = new ArrayList<>();
-  private static Supplier<Boolean> stateChecker = null;
+  private static Supplier<Boolean> completionChecker = null;
   private static long endTime;
+  private static ChaosScheduler chaosScheduler;
 
   static {
     try {
@@ -136,8 +141,8 @@ public class AgentSimulation {
     if (SimulationTime.TIME.get() >= endTime) {
       return true;
     }
-    if (stateChecker != null) {
-      return stateChecker.get();
+    if (completionChecker != null) {
+      return completionChecker.get();
     }
     return !testTasks.isEmpty() && testTasks.stream().noneMatch(Predicate.not(Future::isDone));
   }
@@ -213,23 +218,8 @@ public class AgentSimulation {
     return testTasks;
   }
 
-  public static void setStateChecker(Supplier<Boolean> stateChecker) {
-    AgentSimulation.stateChecker = stateChecker;
-  }
-
-  public static void addChaos(Irreversible chaosTask, Duration delay, Duration duration) {
-    addChaos(chaosTask, null, delay, duration);
-  }
-
-  public static void addChaos(Reversible chaosTask, Duration delay, Duration duration) {
-    addChaos(chaosTask, chaosTask, delay, duration);
-  }
-
-  public static void addChaos(Runnable start, Runnable stop, Duration delay, Duration duration) {
-    scheduler.schedule(start, delay.toMillis(), TimeUnit.MILLISECONDS);
-    if (stop != null) {
-      scheduler.schedule(stop, delay.plus(duration).toMillis(), TimeUnit.MILLISECONDS);
-    }
+  public static void setCompletionChecker(Supplier<Boolean> completionChecker) {
+    AgentSimulation.completionChecker = completionChecker;
   }
 
   public static Duration getDuration() {
@@ -250,5 +240,39 @@ public class AgentSimulation {
 
   public static String getStepWorkLog() {
     return stepWorkLog.toString();
+  }
+
+  public static void configureChaosScheduler(double intensity, Supplier<Boolean> recoveryChecker) {
+    if (chaosScheduler == null) {
+      chaosScheduler =
+          new ChaosScheduler(scheduler, SimulationRandom.getRandom(), intensity, recoveryChecker);
+      InVmNetworkRegistry.setBindHandler(new NetworkChaosHandler(chaosScheduler::chaosBuilder));
+    } else {
+      chaosScheduler.setIntensity(intensity);
+      chaosScheduler.setRecoveryChecker(recoveryChecker);
+    }
+  }
+
+  public static void configureChaosScheduler(double intensity) {
+    if (chaosScheduler == null) {
+      chaosScheduler = new ChaosScheduler(scheduler, SimulationRandom.getRandom(), intensity, null);
+      InVmNetworkRegistry.setBindHandler(new NetworkChaosHandler(chaosScheduler::chaosBuilder));
+    } else {
+      chaosScheduler.setIntensity(intensity);
+    }
+  }
+
+  public static ChaosBuilder chaosBuilder() {
+    if (chaosScheduler == null) {
+      throw new IllegalStateException("Chaos scheduler not configured.");
+    }
+    return chaosScheduler.chaosBuilder();
+  }
+
+  public static void registerChaosTask(Runnable toggleable) {
+    if (chaosScheduler == null) {
+      throw new IllegalStateException("Chaos scheduler not configured.");
+    }
+    chaosScheduler.registerChaosTask(toggleable);
   }
 }

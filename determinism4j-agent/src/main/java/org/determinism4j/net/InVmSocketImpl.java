@@ -57,8 +57,14 @@ public class InVmSocketImpl extends SocketImpl {
   private volatile boolean isRemoteClosed = false;
   private volatile int soTimeout = 0; // 0 means infinite timeout
 
-  public boolean isServer() {
-    return isServer;
+  private boolean canAccept = true;
+
+  public boolean canAccept() {
+    return isServer && canAccept;
+  }
+
+  public void setCanAccept(boolean canAccept) {
+    this.canAccept = canAccept;
   }
 
   private boolean isServer = false;

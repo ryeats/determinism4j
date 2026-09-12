@@ -13,25 +13,26 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.determinism4j.sim;
+package org.determinism4j.sim.chaos;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.RunnableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
-import org.determinism4j.bootstrap.SimulationRandom;
 
 public class ChaosBuilder {
 
   private final RandomGenerator rand;
+  private final ChaosTaskRegistry chaosTaskRegistry;
 
-  public ChaosBuilder(RandomGenerator rand) {
+  public ChaosBuilder(RandomGenerator rand, ChaosTaskRegistry chaosTaskRegistry) {
     this.rand = rand;
-  }
-
-  public ChaosBuilder() {
-    this.rand = SimulationRandom.getRandom();
+    this.chaosTaskRegistry = chaosTaskRegistry;
   }
 
   // TODO currently just uses uniform distribution but could add a builder for other random
@@ -65,7 +66,7 @@ public class ChaosBuilder {
     return new ChaosTrigger<>(trigger);
   }
 
-  public static class ChaosTrigger<T> implements Irreversible {
+  public class ChaosTrigger<T> implements RunnableFuture<Void>, Irreversible {
     private final AtomicBoolean triggered = new AtomicBoolean(false);
     private final Runnable trigger;
     private Consumer<T> setter;
@@ -84,8 +85,21 @@ public class ChaosBuilder {
       this.setter = setter::apply;
     }
 
-    public Irreversible build() {
+    public ChaosTrigger<T> register() {
+      chaosTaskRegistry.registerChaosTask(this);
       return this;
+    }
+
+    public boolean isTriggered() {
+      return triggered.get();
+    }
+
+    public ChaosToggleableTrigger<T> getter(Supplier<T> original) {
+      return new ChaosToggleableTrigger<>(trigger, setter, original);
+    }
+
+    public ChaosToggleableTrigger<T> defaultValue(T defaultValue) {
+      return new ChaosToggleableTrigger<>(trigger, setter, defaultValue);
     }
 
     @Override
@@ -98,54 +112,73 @@ public class ChaosBuilder {
     }
 
     @Override
-    public boolean isTriggered() {
+    public boolean cancel(boolean mayInterruptIfRunning) {
+      triggered.set(true);
+      return chaosTaskRegistry.unregisterChaosTask(this);
+    }
+
+    @Override
+    public boolean isCancelled() {
       return triggered.get();
     }
 
-    public ChaosReversibleTrigger<T> getter(Supplier<T> original) {
-      return new ChaosReversibleTrigger<>(trigger, setter, original);
+    @Override
+    public boolean isDone() {
+      return triggered.get();
     }
 
-    public ChaosReversibleTrigger<T> defaultValue(T defaultValue) {
-      return new ChaosReversibleTrigger<>(trigger, setter, defaultValue);
+    @Override
+    public Void get() throws InterruptedException, ExecutionException {
+      return null;
+    }
+
+    @Override
+    public Void get(long timeout, TimeUnit unit)
+        throws InterruptedException, ExecutionException, TimeoutException {
+      return null;
     }
   }
 
-  public static class ChaosReversibleTrigger<T> implements Reversible {
+  public class ChaosToggleableTrigger<T> implements RunnableFuture<Void> {
     private final AtomicBoolean triggered = new AtomicBoolean(false);
     private final Consumer<T> setter;
     private final Supplier<T> original;
     private final Runnable trigger;
     private T value;
-    private Consumer<Reversible> callback;
+    private Consumer<Runnable> callback;
 
-    public ChaosReversibleTrigger(Runnable trigger, Consumer<T> setter, Supplier<T> original) {
+    public ChaosToggleableTrigger(Runnable trigger, Consumer<T> setter, Supplier<T> original) {
       this.trigger = trigger;
       this.setter = setter;
       this.original = original;
     }
 
-    public ChaosReversibleTrigger(Runnable trigger, Consumer<T> setter, T defaultValue) {
+    public ChaosToggleableTrigger(Runnable trigger, Consumer<T> setter, T defaultValue) {
       this.trigger = trigger;
       this.setter = setter;
       this.original = () -> defaultValue;
     }
 
-    public <R> ChaosReversibleTrigger(
+    public <R> ChaosToggleableTrigger(
         Runnable trigger, Function<T, R> setter, Supplier<T> original) {
       this.trigger = trigger;
       this.setter = setter::apply;
       this.original = original;
     }
 
-    public <R> ChaosReversibleTrigger(Runnable trigger, Function<T, R> setter, T defaultValue) {
+    public <R> ChaosToggleableTrigger(Runnable trigger, Function<T, R> setter, T defaultValue) {
       this.trigger = trigger;
       this.setter = setter::apply;
       this.original = () -> defaultValue;
     }
 
-    public Reversible build() {
+    public ChaosToggleableTrigger<T> register() {
+      chaosTaskRegistry.registerChaosTask(this);
       return this;
+    }
+
+    public boolean isTriggered() {
+      return triggered.get();
     }
 
     @Override
@@ -155,27 +188,38 @@ public class ChaosBuilder {
         trigger.run();
       } else if (triggered.compareAndSet(true, false)) {
         setter.accept(value);
-        if (callback != null) {
-          try {
-            callback.accept(this);
-          } catch (Exception ignore) {
-          }
-        }
       }
     }
 
     @Override
-    public boolean isTriggered() {
+    public boolean cancel(boolean mayInterruptIfRunning) {
+      triggered.set(true);
+      return chaosTaskRegistry.unregisterChaosTask(this);
+    }
+
+    @Override
+    public boolean isCancelled() {
       return triggered.get();
     }
 
     @Override
-    public void setResetCallback(Consumer<Reversible> callback) {
-      this.callback = callback;
+    public boolean isDone() {
+      return triggered.get();
+    }
+
+    @Override
+    public Void get() throws InterruptedException, ExecutionException {
+      return null;
+    }
+
+    @Override
+    public Void get(long timeout, TimeUnit unit)
+        throws InterruptedException, ExecutionException, TimeoutException {
+      return null;
     }
   }
 
-  public static class ValueGenerator<T> {
+  public class ValueGenerator<T> {
     private final Supplier<T> valueGenerator;
 
     public ValueGenerator(Supplier<T> valueGenerator) {

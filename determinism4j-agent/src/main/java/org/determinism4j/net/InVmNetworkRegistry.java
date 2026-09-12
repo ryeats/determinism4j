@@ -38,7 +38,7 @@ public class InVmNetworkRegistry {
 
   public static InVmSocketImpl fetchServer(int port) throws InterruptedException {
     InVmSocketImpl socketImpl = registry.get(port);
-    if (socketImpl.isServer()) {
+    if (socketImpl.canAccept()) {
       Thread.sleep(socketImpl.profile().latencyMs());
       return socketImpl;
     } else {

@@ -15,6 +15,5 @@
  */
 package org.determinism4j.sim;
 
-public interface ChaosTask extends Runnable {
-  boolean isTriggered();
-}
+public record DeterminismStatistic(
+    long runtime, int lastRand, int workCount, int delayCount, int blockedCount) {}
