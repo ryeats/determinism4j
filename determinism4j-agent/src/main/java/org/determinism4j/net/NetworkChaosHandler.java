@@ -25,7 +25,7 @@ import java.util.concurrent.Future;
 import java.util.function.Supplier;
 import org.determinism4j.sim.chaos.ChaosBuilder;
 
-//TODO we don't have an idea of what constitutes a host so we can't cause network isolation
+// TODO we don't have an idea of what constitutes a host so we can't cause network isolation
 public class NetworkChaosHandler implements BindHandler {
   private final Supplier<ChaosBuilder> chaosBuilderFactory;
   private final Map<Integer, List<Future<Void>>> chaosCleanup = new HashMap<>();

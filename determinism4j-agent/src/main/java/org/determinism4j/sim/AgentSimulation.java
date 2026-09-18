@@ -24,6 +24,7 @@ import java.lang.reflect.Method;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketImplFactory;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -63,6 +64,8 @@ public class AgentSimulation {
   private static Supplier<Boolean> completionChecker = null;
   private static long endTime;
   private static ChaosScheduler chaosScheduler;
+  private static SimulationMetrics metrics = new SimulationMetrics();
+  private static int lastPicked = 0;
 
   static {
     try {
@@ -119,6 +122,12 @@ public class AgentSimulation {
     AgentSimulation.duration = simulationTimeDuration;
     endTime = SimulationTime.TIME.get() + duration.toMillis();
     SimulationThreads.WORK_QUEUE.add(AgentSimulation::tick);
+    metrics = new SimulationMetrics(Path.of(SimulationRandom.SEED+".csv"));
+    metrics.registerMetrics("time", SimulationTime.TIME::get);
+    metrics.registerMetrics("pick", () -> AgentSimulation.lastPicked);
+    metrics.registerMetrics("work", SimulationThreads.WORK_QUEUE::size);
+    metrics.registerMetrics("delayed", SimulationThreads.DELAYED_QUEUE::size);
+    metrics.registerMetrics("blocked", SimulationThreads.BLOCKED_THREADS::size);
     loop();
   }
 
@@ -150,7 +159,7 @@ public class AgentSimulation {
   private static void loop() {
     Optional<Runnable> task = getNext();
     while ((task.isPresent() || !SimulationThreads.DELAYED_QUEUE.isEmpty()) && !isDone()) {
-
+      metrics.record();
       task.ifPresent(Runnable::run);
       task = getNext();
     }
@@ -195,7 +204,7 @@ public class AgentSimulation {
 
       int size = SimulationThreads.WORK_QUEUE.size();
       stepWorkLog.append(size);
-      int pick = SimulationRandom.RANDOM.nextInt(size);
+      int pick = lastPicked = SimulationRandom.RANDOM.nextInt(size);
       if (previousWorkLog != null) {
         if (nonDeterminismDetected < 0 && !previousWorkLog.startsWith(stepWorkLog.toString())) {
           nonDeterminismDetected = stepWorkLog.length();
@@ -274,5 +283,9 @@ public class AgentSimulation {
       throw new IllegalStateException("Chaos scheduler not configured.");
     }
     chaosScheduler.registerChaosTask(toggleable);
+  }
+
+  public static void registerMetric(String name, Supplier<?> metricSupplier) {
+    metrics.registerMetrics(name, metricSupplier);
   }
 }
