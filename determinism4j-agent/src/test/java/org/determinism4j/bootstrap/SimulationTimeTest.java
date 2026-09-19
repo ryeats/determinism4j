@@ -17,6 +17,7 @@ package org.determinism4j.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -54,5 +55,13 @@ class SimulationTimeTest {
     assertThat(Instant.now().getNano()).isEqualTo(445000000);
     SimulationTime.advanceClock(Duration.of(55, ChronoUnit.MILLIS));
     assertThat(Instant.now().getNano()).isEqualTo(500000000);
+  }
+
+  @Test
+  void systemClock() {
+    SimulationTime.reset();
+    assertThat(Clock.systemUTC().millis()).isEqualTo(1857791008445L);
+    SimulationTime.advanceClock(Duration.of(55, ChronoUnit.MILLIS));
+    assertThat(Clock.systemDefaultZone().millis()).isEqualTo(1857791008500L);
   }
 }

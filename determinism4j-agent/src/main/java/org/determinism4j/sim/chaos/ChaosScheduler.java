@@ -100,6 +100,10 @@ public class ChaosScheduler implements ChaosTaskRegistry {
     return new ChaosBuilder(random, this);
   }
 
+  public int active() {
+    return activeMutationsCount.get();
+  }
+
   private void scheduleNextWave() {
     // If the system is actively verifying a recovery state baseline,
     // pause the arrival clock to let the environment settle.
@@ -151,12 +155,7 @@ public class ChaosScheduler implements ChaosTaskRegistry {
     // INTER-WAVE INTERLEAVING: Fire off the timeline for the next wave immediately
     scheduleNextWave();
 
-    System.out.printf(
-        "\n💥 [WAVE ARRIVAL] Spawning %d faults. (Pool capacity left: %d, System Target Size: %.2f)\n",
-        targets.size(), registry.size(), allowedWaveSizeEwma);
-
     for (Runnable event : targets) {
-      System.out.println("  🔥 [START] " + event);
       scheduler.submit(event);
 
       if (!(event instanceof Irreversible)) {
@@ -170,7 +169,6 @@ public class ChaosScheduler implements ChaosTaskRegistry {
         scheduler.schedule(
             () -> {
               try {
-                System.out.println("  ✅ [STOP]  " + event);
                 scheduler.submit(event).get();
               } catch (Exception e) {
                 System.err.println("Fault clearing exception: " + e.getMessage());
@@ -193,10 +191,8 @@ public class ChaosScheduler implements ChaosTaskRegistry {
 
   private void initiateRecoveryPhase(int peakLoadSurvived) {
     if (recoveryChecker != null) {
-      System.out.println("\n🛡️ [RECOVERY] Monitoring validation telemetry...");
       pollActiveRecoveryState(peakLoadSurvived, 1);
     } else {
-      System.out.println("\n🛡️ [RECOVERY] Waiting for 3-second passive quiet window...");
       executePassiveCooldownDefault(peakLoadSurvived);
     }
   }
@@ -208,8 +204,6 @@ public class ChaosScheduler implements ChaosTaskRegistry {
           allowedWaveSizeEwma =
               (ewmaAlpha * performanceScore) + ((1.0 - ewmaAlpha) * allowedWaveSizeEwma);
 
-          System.out.printf(
-              "✅ [BASELINE RESTORED] Adjusted EWMA Capacity to: %.2f\n", allowedWaveSizeEwma);
           inRecoveryPhase = false;
           scheduleNextWave(); // Safely restart the chaos generation arrival loops
         },
@@ -230,9 +224,6 @@ public class ChaosScheduler implements ChaosTaskRegistry {
 
             allowedWaveSizeEwma =
                 (ewmaAlpha * performanceScore) + ((1.0 - ewmaAlpha) * allowedWaveSizeEwma);
-
-            System.out.printf(
-                "✅ [RECOVERY CONFIRMED] Adjusted EWMA Capacity to: %.2f\n", allowedWaveSizeEwma);
 
             inRecoveryPhase = false;
             scheduleNextWave();

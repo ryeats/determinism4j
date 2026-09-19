@@ -7,9 +7,11 @@ Time:
 - [X] System.currentTimeMillis - replace with the simulations clock
 - [X] System.nanoTime - replace with the simulations clock
 - [X] Instant.now() - replace with the simulations clock
+- [ ] Clock.systemDefaultZone(), Clock.systemUTC()
 - [ ] VM.getNanoTimeAdjustment() 
 - [ ] Calendar, Date
-- [ ] Clock.systemDefaultZone(), Clock.system(zone): LocalDate.now(), LocalTime.now(), LocalDateTime.now(), ZoneDateTime.now()
+- [ ] Clock.system(zone), Clock.offset(zone,duration)
+- [ ] LocalDate.now(), LocalTime.now(), LocalDateTime.now(), ZoneDateTime.now()
 
 VirtualThread:
 - [X] VirtualThread.scheduler field initialized with the simulations deterministic scheduler instead of default ForkJoinPool
@@ -18,8 +20,8 @@ VirtualThread:
 
 Random:
 - [X] new Random(...) - replace all instantiations with the simulations single instance
+- [X] ThreadLocalRandom
 - [ ] new SecureRandom(...) - Instrument with SecureRandomSpi
-- [ ] ThreadLocalRandom
 - [ ] RandomGeneratorFactory
 
 Executors & Threads:

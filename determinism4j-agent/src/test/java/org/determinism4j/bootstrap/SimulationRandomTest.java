@@ -18,6 +18,7 @@ package org.determinism4j.bootstrap;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
 
 class SimulationRandomTest {
@@ -30,6 +31,18 @@ class SimulationRandomTest {
     SimulationRandom.reset();
     int resetFirst = new Random().nextInt();
     int restSecond = new Random().nextInt();
+    assertThat(first).isEqualTo(resetFirst);
+    assertThat(second).isEqualTo(restSecond);
+  }
+
+  @Test
+  void threadLocalRandom() {
+    SimulationRandom.reset();
+    int first = ThreadLocalRandom.current().nextInt();
+    int second = ThreadLocalRandom.current().nextInt();
+    SimulationRandom.reset();
+    int resetFirst = ThreadLocalRandom.current().nextInt();
+    int restSecond = ThreadLocalRandom.current().nextInt();
     assertThat(first).isEqualTo(resetFirst);
     assertThat(second).isEqualTo(restSecond);
   }

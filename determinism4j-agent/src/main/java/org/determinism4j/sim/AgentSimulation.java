@@ -122,7 +122,7 @@ public class AgentSimulation {
     AgentSimulation.duration = simulationTimeDuration;
     endTime = SimulationTime.TIME.get() + duration.toMillis();
     SimulationThreads.WORK_QUEUE.add(AgentSimulation::tick);
-    metrics = new SimulationMetrics(Path.of(SimulationRandom.SEED+".csv"));
+    metrics = new SimulationMetrics(Path.of("target", SimulationRandom.SEED + ".csv"));
     metrics.registerMetrics("time", SimulationTime.TIME::get);
     metrics.registerMetrics("pick", () -> AgentSimulation.lastPicked);
     metrics.registerMetrics("work", SimulationThreads.WORK_QUEUE::size);
@@ -266,6 +266,7 @@ public class AgentSimulation {
     if (chaosScheduler == null) {
       chaosScheduler = new ChaosScheduler(scheduler, SimulationRandom.getRandom(), intensity, null);
       InVmNetworkRegistry.setBindHandler(new NetworkChaosHandler(chaosScheduler::chaosBuilder));
+      metrics.registerMetrics("chaos", chaosScheduler::active);
     } else {
       chaosScheduler.setIntensity(intensity);
     }

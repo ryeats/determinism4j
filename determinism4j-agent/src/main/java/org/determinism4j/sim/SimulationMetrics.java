@@ -74,10 +74,7 @@ public class SimulationMetrics implements Closeable {
         writer.write(String.join(",", metricRegistry.sequencedKeySet()));
         writer.newLine();
         appender =
-            Files.newBufferedWriter(
-                csvPath,
-                StandardCharsets.UTF_8,
-                StandardOpenOption.APPEND);
+            Files.newBufferedWriter(csvPath, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
       } catch (IOException e) {
         e.printStackTrace();
       }

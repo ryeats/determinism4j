@@ -38,6 +38,7 @@
     <modules>
         <module>determinism4j-parent</module>
         <module>determinism4j-agent</module>
+        <module>examples</module>
     </modules>
 
     <scm>

@@ -197,6 +197,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     private final Method factory;
     private final Method onCurrentMillis;
     private final Method onInstantNow;
+    private final Method getClock;
     private final Method onNanoTime;
     private final Method schedule;
     private final Method afterYieldHook;
@@ -224,6 +225,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
         ofVirtual = Method.getMethod(Thread.class.getDeclaredMethod("ofVirtual"));
         factory = Method.getMethod(Thread.Builder.class.getDeclaredMethod("factory"));
         onInstantNow = Method.getMethod(SimulationTime.class.getDeclaredMethod("onInstantNow"));
+        getClock = Method.getMethod(SimulationTime.class.getDeclaredMethod("getClock"));
         getRandom = Method.getMethod(SimulationRandom.class.getDeclaredMethod("getRandom"));
         vThreadScheduler =
             Method.getMethod(SimulationThreads.class.getDeclaredMethod("vThreadScheduler"));
@@ -342,6 +344,10 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
           } else if ("java/time/Instant".equals(owner) && "now".equals(name)) {
             invokeStatic(TIME_CLASS, onInstantNow);
             changes.add("instant-now");
+          } else if ("java/time/Clock".equals(owner)
+              && ("systemDefaultZone".equals(name) || "systemUTC".equals(name))) {
+            invokeStatic(TIME_CLASS, getClock);
+            changes.add("clock");
           } else if ("java/lang/VirtualThread$DelayedTaskSchedulers".equals(owner)
               && "schedule".equals(name)) {
             invokeStatic(SIM_THREADS_CLASS, schedule);
@@ -351,6 +357,18 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
             loadThis();
             invokeStatic(SIM_THREADS_CLASS, afterYieldHook);
             changes.add("after-yield-hook");
+          } else if (opcode == Opcodes.INVOKESTATIC
+              && owner.equals("java/util/concurrent/ThreadLocalRandom")
+              && name.equals("current")) {
+            super.visitFieldInsn(
+                Opcodes.GETSTATIC,
+                "org/determinism4j/bootstrap/SimulationRandom",
+                "RANDOM",
+                "Ljava/util/Random;");
+            changes.add("thread-local-rand");
+          } else if (opcode == Opcodes.INVOKEVIRTUAL
+              && owner.equals("java/util/concurrent/ThreadLocalRandom")) {
+            super.visitMethodInsn(opcode, "java/util/Random", name, descriptor, isInterface);
           } else if (replacingRandom
               && opcode == Opcodes.INVOKESPECIAL
               && owner.equals("java/util/Random")
