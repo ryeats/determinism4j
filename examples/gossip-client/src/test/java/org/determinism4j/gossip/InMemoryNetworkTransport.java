@@ -23,10 +23,12 @@ import java.util.concurrent.Executors;
 import java.util.function.BiConsumer;
 
 public class InMemoryNetworkTransport implements NetworkTransport {
-
-  // Central registry simulating the physical wire/network
   private static final ConcurrentHashMap<NetworkAddress, InMemoryNetworkTransport> networkWire =
       new ConcurrentHashMap<>();
+
+  // Add a thread-safe set to track blacklisted peer destinations for partitions
+  private final java.util.Set<NetworkAddress> firewalledPeers =
+      java.util.concurrent.ConcurrentHashMap.newKeySet();
 
   private final NetworkAddress localAddress;
   private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -38,6 +40,14 @@ public class InMemoryNetworkTransport implements NetworkTransport {
     networkWire.put(localAddress, this);
   }
 
+  public void blockTrafficTo(NetworkAddress peer) {
+    firewalledPeers.add(peer);
+  }
+
+  public void allowTrafficTo(NetworkAddress peer) {
+    firewalledPeers.remove(peer);
+  }
+
   @Override
   public void start(BiConsumer<NetworkAddress, Serializable> messageDispatcher) throws IOException {
     this.dispatcher = messageDispatcher;
@@ -45,17 +55,25 @@ public class InMemoryNetworkTransport implements NetworkTransport {
 
   @Override
   public void sendMessage(NetworkAddress target, Serializable message) throws IOException {
-    if (!running) throw new IOException("Transport closed.");
+    if (!running) {
+      throw new IOException("Transport closed.");
+    }
+
+    // Firewall Assertion Check
+    if (firewalledPeers.contains(target)) {
+      throw new IOException("Firewall dropped packet packet payload to: " + target);
+    }
 
     InMemoryNetworkTransport remoteTransport = networkWire.get(target);
     if (remoteTransport == null || !remoteTransport.running) {
       throw new IOException("Target node unreachable: " + target);
     }
 
-    // Deliver directly onto the target's dispatcher using a virtual thread
     executor.submit(
         () -> {
-          if (remoteTransport.dispatcher != null) {
+          // Reverse Partition Check: Ensure target hasn't blocked us either
+          if (!remoteTransport.firewalledPeers.contains(localAddress)
+              && remoteTransport.dispatcher != null) {
             remoteTransport.dispatcher.accept(localAddress, message);
           }
         });
@@ -70,5 +88,9 @@ public class InMemoryNetworkTransport implements NetworkTransport {
 
   public static void clearNetwork() {
     networkWire.clear();
+  }
+
+  public static void registerNodeForTest(NetworkAddress addr, InMemoryNetworkTransport transport) {
+    networkWire.put(addr, transport);
   }
 }

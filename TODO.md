@@ -49,7 +49,7 @@ ImmutableCollections:
 - [ ] SALT32L, REVERSE
 
 volatile:
-- [ ] volatile fields - add Thread.yield() before or after
+- [ ] volatile fields - add Thread.yield() before or after access
 
 node partitioned:
 - [ ] class loader
@@ -58,3 +58,23 @@ node partitioned:
 - [ ] network loopback and localhost
 
 NOTE: Native calls, ThreadLocals and anything that extends Thread will not be able to use this simulation. However, I am hopeful that they will not actually impact the utility of this endeavor.
+
+Project Priorities:
+- [x] implement base network latency
+- [x] implement chaos scheduler
+- [x] implement network chaos
+- [ ] create some simple examples with chaos and multiple nodes
+- [ ] setup system under test method hook in AgentSimulation.start(...) because main thread is a real thread that can introduce indeterminism and block 
+- [ ] figure out rare hangs when closing scheduled executors
+- [ ] cleanup TODO's
+- [ ] use the more detailed determinismStats
+- [ ] README.md describe why you would use this library and then give some quick examples
+- [ ] create github repo
+- [ ] see if switch to java.lang.classfile API is simpler
+- [ ] figure out best way to instrument default file system
+- [ ] Java 27+ way to instrument SocketImpl
+- [ ] ring or binary tree cluster
+
+Interesting things to do in the future
+- [ ] Java coverage guided fuzz testing https://github.com/rohanpadhye/jqf
+- [ ] setup agent contribution guide and skills

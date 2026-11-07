@@ -31,10 +31,12 @@ import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
 // TODO SLF4j
-// TODO payload update callback
-// TODO test payload as an array of hashcodes for incremental updates for CDRTs
-// TODO subset clusters
-// TODO exclusion, inclusion advertise what types of clusters this node can be a part of
+// TODO add Class<?> hashcode[] to the GossipEntry,only route messages to nodes that can handle
+// them, callback for registration and deregistration, query list of nodes by message type
+// methods for getting list of nodes that support a Class<?>
+// TODO generalize payload an array of state hashcodes for registered state based CDRTs, if the CDRT
+// has changed and then state can manually be requested
+// TODO think about generalized support for Operation-based CRDTs
 // TODO what if something is hogging the connection
 // https://www.hashicorp.com/en/resources/everybody-talks-gossip-serf-memberlist-raft-swim-hashicorp-consul
 // TODO memberlist notifications, indirect probe, refute false suspicion, anti-entropy,
@@ -46,19 +48,28 @@ public class GossipNode implements AutoCloseable {
   private final ConcurrentHashMap<NetworkAddress, GossipEntry> clusterState =
       new ConcurrentHashMap<>();
   private final NetworkTransport transport;
-  private final ScheduledExecutorService scheduler;
+  private ScheduledExecutorService scheduler;
   private final ConcurrentHashMap<Class<?>, List<Consumer<Serializable>>> appListeners =
       new ConcurrentHashMap<>();
   private Clock clock = Clock.systemUTC();
   private Supplier<RandomGenerator> rand = ThreadLocalRandom::current;
 
-  private static final long FAILURE_THRESHOLD_MS = 10_000;
+  private long failureThresholdMs = 10_000;
+
+  public GossipNode(NetworkAddress localAddress) throws IOException {
+    this.localAddress = localAddress;
+    this.transport = new TcpNetworkTransport(localAddress);
+    this.scheduler =
+        Executors.newScheduledThreadPool(
+            1, Thread.ofVirtual().name("gossip-ticker-" + localAddress).factory());
+  }
 
   public GossipNode(NetworkAddress localAddress, NetworkTransport transport) {
     this.localAddress = localAddress;
     this.transport = transport;
     this.scheduler =
-        Executors.newScheduledThreadPool(1, Thread.ofVirtual().name("gossip-ticker").factory());
+        Executors.newScheduledThreadPool(
+            1, Thread.ofVirtual().name("gossip-ticker-" + localAddress).factory());
   }
 
   public void start(List<NetworkAddress> seeds, long intervalMs) throws IOException {
@@ -110,7 +121,7 @@ public class GossipNode implements AutoCloseable {
     return Map.copyOf(clusterState);
   }
 
-  private void routeIncomingMessage(NetworkAddress from, Serializable message) {
+  void routeIncomingMessage(NetworkAddress from, Serializable message) {
     if (message instanceof GossipEntry[] entries) {
       mergeState(entries);
       touchNode(from);
@@ -127,7 +138,7 @@ public class GossipNode implements AutoCloseable {
     }
   }
 
-  private void gossipRound() {
+  void gossipRound() {
     // Only target active nodes
     List<NetworkAddress> activePeers =
         clusterState.values().stream()
@@ -176,12 +187,12 @@ public class GossipNode implements AutoCloseable {
                 existing.payload()));
   }
 
-  private void checkFailures() {
+  void checkFailures() {
     long now = clock.millis();
     for (GossipEntry entry : clusterState.values()) {
       if (entry.address().equals(localAddress) || !entry.active()) continue;
 
-      if (now - entry.lastUpdated() > FAILURE_THRESHOLD_MS) {
+      if (now - entry.lastUpdated() > failureThresholdMs) {
         clusterState.compute(
             entry.address(),
             (addr, existing) -> {
@@ -210,6 +221,18 @@ public class GossipNode implements AutoCloseable {
   @Override
   public String toString() {
     return "GossipNode{" + "localAddress=" + localAddress + ", clusterState=" + clusterState + '}';
+  }
+
+  void setScheduler(ScheduledExecutorService scheduler) {
+    this.scheduler = scheduler;
+  }
+
+  public long failureThresholdMs() {
+    return failureThresholdMs;
+  }
+
+  public void setFailureThresholdMs(long failureThresholdMs) {
+    this.failureThresholdMs = failureThresholdMs;
   }
 
   public void setClock(Clock clock) {
