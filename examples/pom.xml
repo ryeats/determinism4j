@@ -13,5 +13,6 @@
 
     <modules>
         <module>gossip-client</module>
+        <module>simulation-main</module>
     </modules>
 </project>
