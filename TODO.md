@@ -63,8 +63,8 @@ Project Priorities:
 - [x] implement base network latency
 - [x] implement chaos scheduler
 - [x] implement network chaos
+- [x] wrap main thread in virtual thread
 - [ ] create some simple examples with chaos and multiple nodes
-- [ ] setup system under test method hook in AgentSimulation.start(...) because main thread is a real thread that can introduce indeterminism and block 
 - [ ] figure out rare hangs when closing scheduled executors
 - [ ] cleanup TODO's
 - [ ] use the more detailed determinismStats

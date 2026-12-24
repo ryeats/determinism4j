@@ -83,7 +83,7 @@
                         <argument>java.base/java.lang=ALL-UNNAMED</argument>
                         <argument>-classpath</argument>
                         <classpath/>
-                        <argument>org.determinism4j.Main</argument>
+                        <argument>org.determinism4j.MainExample</argument>
                     </arguments>
 
                 </configuration>

@@ -59,6 +59,7 @@
 
     <build>
         <plugins>
+            <!-- TODO switch to shade so we can make an uber agent jar with all the dependencies -->
 <!--            <plugin>-->
 <!--                <groupId>org.apache.maven.plugins</groupId>-->
 <!--                <artifactId>maven-shade-plugin</artifactId>-->
@@ -112,6 +113,8 @@
                 <!-- Always use version 3.0.0+ for JUnit 6 support -->
                 <configuration>
                     <argLine>
+                        -DskipSimulationLoop=true
+                        -DskipClasses=com/intellij/rt/junit/JUnitStarter,org/apache/maven/surefire/api/util/internal/DaemonThreadFactory
                         --add-opens java.base/java.util=ALL-UNNAMED
                         --add-opens java.base/java.lang=ALL-UNNAMED
                         -javaagent:./target/${project.build.finalName}.jar

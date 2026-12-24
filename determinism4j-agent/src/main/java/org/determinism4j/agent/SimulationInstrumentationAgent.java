@@ -17,10 +17,13 @@ package org.determinism4j.agent;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
 import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.ProtectionDomain;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,6 +39,7 @@ import org.determinism4j.bootstrap.SimulationClock;
 import org.determinism4j.bootstrap.SimulationRandom;
 import org.determinism4j.bootstrap.SimulationThreads;
 import org.determinism4j.bootstrap.SimulationTime;
+import org.determinism4j.sim.AgentSimulation;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
@@ -51,10 +55,15 @@ import org.objectweb.asm.util.TraceClassVisitor;
 public class SimulationInstrumentationAgent implements ClassFileTransformer {
 
   private static List<String> skipClasses;
+  private static String targetMainClass;
 
   public static void premain(String agentArgs, Instrumentation inst) {
     try {
-
+      String rawCommand =
+          (agentArgs != null && !agentArgs.isBlank())
+              ? agentArgs.trim()
+              : System.getProperty("sun.java.command", "").split("\\s+")[0];
+      targetMainClass = rawCommand.isEmpty() ? null : rawCommand.replace('.', '/');
       // Create a temporary JAR file
       File tempJarFile = File.createTempFile("bootstrapClass", ".jar");
       tempJarFile.deleteOnExit(); // Ensure the temporary file is deleted on exit
@@ -117,7 +126,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
       }
 
       String skipClassString = System.getProperty("skipClasses", "");
-      skipClasses = Arrays.asList(skipClassString.replace(".", "/").split(" "));
+      skipClasses = Arrays.asList(skipClassString.replace(".", "/").split(","));
       // Add the temporary JAR to the bootstrap classloader's search path
       inst.appendToBootstrapClassLoaderSearch(new JarFile(tempJarFile));
       System.out.println("BootstrapClass added to bootstrap classloader search path.");
@@ -135,6 +144,11 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
           e.printStackTrace();
         }
       }
+    }
+    if (!System.getProperties().contains("skipSimulationLoop")) {
+      Thread simulationLoop = Thread.ofPlatform().unstarted(AgentSimulation::main);
+      simulationLoop.setDaemon(true);
+      simulationLoop.start();
     }
   }
 
@@ -165,7 +179,7 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
       }
     }
     SimulationInstrumenatorVisitor simulationInstrumenatorVisitor =
-        new SimulationInstrumenatorVisitor(cv);
+        new SimulationInstrumenatorVisitor(cv, targetMainClass);
     cr.accept(simulationInstrumenatorVisitor, ClassReader.EXPAND_FRAMES);
     // For debugging purposes
     if (System.getProperties().containsKey("debugClassLoader")) {
@@ -178,7 +192,21 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
                 + simulationInstrumenatorVisitor.getChanges());
       }
     }
-    return cw.toByteArray();
+    byte[] out = cw.toByteArray();
+    if (System.getProperty("debugClass") != null) {
+      String debugClass = System.getProperty("debugClass");
+      if (debugClass.replace(".", "/").equals(className)) {
+        try {
+          String fileName = className.substring(className.lastIndexOf("/") + 1) + ".class";
+          Path filePath = Path.of(fileName);
+          System.out.println("Writing class for debugging to " + filePath.toAbsolutePath());
+          Files.write(filePath, out);
+        } catch (IOException e) {
+          e.printStackTrace();
+        }
+      }
+    }
+    return out;
   }
 
   public static class SimulationInstrumenatorVisitor extends ClassVisitor {
@@ -207,6 +235,11 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     private String className = "";
     private final List<String> changes = new ArrayList<>();
 
+    private String targetMainClass;
+    private boolean foundMain = false;
+    private int mainAccess;
+    private String mainDescriptor;
+
     public String getClassName() {
       return className;
     }
@@ -215,8 +248,9 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
       return changes;
     }
 
-    public SimulationInstrumenatorVisitor(ClassVisitor cv) {
+    public SimulationInstrumenatorVisitor(ClassVisitor cv, String targetMainClass) {
       super(Opcodes.ASM9, cv);
+      this.targetMainClass = targetMainClass;
       try {
 
         onCurrentMillis =
@@ -258,13 +292,34 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
     @Override
     public MethodVisitor visitMethod(
         int access, String name, String descriptor, String signature, String[] exceptions) {
-      MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
       if (className.equals("org/determinism4j/bootstrap/SimulationRandom")
           || className.equals("org/determinism4j/bootstrap/SimulationTime")
           || className.equals("org/determinism4j/bootstrap/SimulationThreads")
-          || className.startsWith("org/apache/maven/surefire")
           || skipClasses.contains(className)) {
-        return mv;
+        //        System.out.println("Skipping instrumentation of " + className);
+        return super.visitMethod(access, name, descriptor, signature, exceptions);
+      }
+      // Intercept main method if this is the target main class
+      boolean isTargetMain =
+          className.equals(targetMainClass)
+              && "main".equals(name)
+              && ("([Ljava/lang/String;)V".equals(descriptor) || "()V".equals(descriptor));
+
+      MethodVisitor mv;
+      if (isTargetMain) {
+        foundMain = true;
+        mainAccess = access;
+        mainDescriptor = descriptor;
+        changes.add("wrap-main-vthread");
+        mv =
+            super.visitMethod(
+                (access & ~Opcodes.ACC_PUBLIC & ~Opcodes.ACC_PROTECTED) | Opcodes.ACC_PRIVATE,
+                "$originalMain",
+                descriptor,
+                signature,
+                exceptions);
+      } else {
+        mv = super.visitMethod(access, name, descriptor, signature, exceptions);
       }
       // Prevent VirtualThread-unblocker thread from being started
       if ("java/lang/VirtualThread".equals(className) && "<clinit>".equals(name)) {
@@ -415,6 +470,67 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
             super.visitMethodInsn(opcode, owner, name, newDescriptor, isInterface);
           } else {
             super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
+          }
+        }
+
+        @Override
+        public void visitEnd() {
+          if (foundMain) {
+            System.out.println("Wrapping main method in " + targetMainClass);
+            copyTemplateMethods(selectTemplateClass());
+            targetMainClass = "";
+            foundMain = false;
+          }
+          super.visitEnd();
+        }
+
+        private Class<?> selectTemplateClass() {
+          boolean isStatic = (mainAccess & Opcodes.ACC_STATIC) != 0;
+          boolean hasArgs = "([Ljava/lang/String;)V".equals(mainDescriptor);
+
+          if (isStatic) {
+            return hasArgs ? MainTemplates.StaticWithArgs.class : MainTemplates.StaticNoArgs.class;
+          } else {
+            return hasArgs
+                ? MainTemplates.InstanceWithArgs.class
+                : MainTemplates.InstanceNoArgs.class;
+          }
+        }
+
+        private void copyTemplateMethods(Class<?> templateClass) {
+          String templateResource = "/" + Type.getInternalName(templateClass) + ".class";
+          org.objectweb.asm.commons.Remapper remapper =
+              new org.objectweb.asm.commons.SimpleRemapper(
+                  Type.getInternalName(templateClass), className);
+
+          try (InputStream is = templateClass.getResourceAsStream(templateResource)) {
+            if (is == null) {
+              throw new IllegalStateException(
+                  "Could not load template bytecode: " + templateResource);
+            }
+
+            ClassReader templateReader = new ClassReader(is);
+            templateReader.accept(
+                new ClassVisitor(Opcodes.ASM9) {
+                  @Override
+                  public MethodVisitor visitMethod(
+                      int access, String name, String desc, String sig, String[] exceptions) {
+                    if ("<init>".equals(name) || "$originalMain".equals(name)) {
+                      return null;
+                    }
+
+                    int effectiveAccess = "main".equals(name) ? mainAccess : access;
+                    // Call super.visitMethod so the copied template methods bypass
+                    // SimulationInstrumenatorVisitor's own method rewriting
+                    MethodVisitor targetMv =
+                        SimulationInstrumenatorVisitor.super.visitMethod(
+                            effectiveAccess, name, desc, sig, exceptions);
+                    return new org.objectweb.asm.commons.MethodRemapper(targetMv, remapper);
+                  }
+                },
+                ClassReader.EXPAND_FRAMES);
+          } catch (java.io.IOException e) {
+            throw new RuntimeException("Failed to copy main wrapper template", e);
           }
         }
       };

@@ -26,6 +26,8 @@ import java.net.Socket;
 import java.net.SocketImplFactory;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -83,8 +85,10 @@ public class AgentSimulation {
       Field onWaitingList = VIRTUAL_THREAD_CLASS.getDeclaredField("onWaitingList");
       onWaitingList.setAccessible(true);
       ON_WAITING_LIST = onWaitingList;
+      // TODO this api eventually will go away will need to figure out a new way to do this
       Socket.setSocketImplFactory((SocketImplFactory) InVmSocketImpl::new);
       ServerSocket.setSocketFactory((SocketImplFactory) InVmSocketImpl::new);
+      // TODO currently don't have a way to stub out all file system calls with the agent
     } catch (Exception e) {
       throw new InternalError(e);
     }
@@ -115,6 +119,19 @@ public class AgentSimulation {
   }
 
   private AgentSimulation() {}
+
+  public static void main() {
+    Duration simulationTimeDuration = Duration.of(30, ChronoUnit.SECONDS);
+    String duration = System.getProperty("simulationTimeDuration");
+    if (duration != null && !duration.isBlank()) {
+      try {
+        simulationTimeDuration = Duration.parse(duration);
+      } catch (DateTimeParseException e) {
+        e.printStackTrace();
+      }
+    }
+    start(simulationTimeDuration, System.getProperty("workLog"));
+  }
 
   public static void start(Duration simulationTimeDuration, String previousWorkLog) {
     //    AgentSimulation.reset();

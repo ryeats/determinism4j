@@ -77,6 +77,7 @@ public class SimulationRandom extends SecureRandom {
     RANDOM.setSeed(SEED);
   }
 
+  // TODO this doesn't return the bootloader seed which is the real value
   public static long getSimulationSeed() {
     return SEED;
   }

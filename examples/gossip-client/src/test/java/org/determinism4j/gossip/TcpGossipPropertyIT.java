@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 // TODO fix this so that the tests execute with the determinstic agent
 // TODO add chaos to the network
 // TODO create a chaos specifically for gossip that causes partitions
-class TcpGossipPropertySim {
+class TcpGossipPropertyIT {
 
   private final List<GossipNode> clusterNodes = new CopyOnWriteArrayList<>();
   private final List<ScheduledExecutorService> schedulers = new CopyOnWriteArrayList<>();

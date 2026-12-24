@@ -48,12 +48,11 @@
             <groupId>org.determinism4j</groupId>
             <artifactId>determinism4j-agent</artifactId>
             <version>${project.version}</version>
-<!--            <scope>test</scope>-->
+<!--            <scope>provided</scope>-->
         </dependency>
     </dependencies>
     <build>
         <plugins>
-            <!-- 1. Resolve dependency paths into properties -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>
@@ -97,14 +96,13 @@
                 and join it with the test execution thread somehow
                 -->
                 <configuration>
-                    <includes>
-                        <include>**/*Sim.java</include>
-                    </includes>
-<!--                    <argLine>-->
+<!--                    -agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:5005-->
+                    <argLine>
+<!--                        -DskipClasses=com/intellij/rt/junit/JUnitStarter,org/apache/maven/surefire/api/util/internal/DaemonThreadFactory-->
 <!--                        &#45;&#45;add-opens java.base/java.util=ALL-UNNAMED-->
 <!--                        &#45;&#45;add-opens java.base/java.lang=ALL-UNNAMED-->
 <!--                        -javaagent:${org.determinism4j:determinism4j-agent:jar}-->
-<!--                    </argLine>-->
+                    </argLine>
                 </configuration>
             </plugin>
         </plugins>
