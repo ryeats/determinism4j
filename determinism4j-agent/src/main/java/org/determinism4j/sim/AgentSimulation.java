@@ -26,8 +26,6 @@ import java.net.Socket;
 import java.net.SocketImplFactory;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.time.format.DateTimeParseException;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -64,7 +62,7 @@ public class AgentSimulation {
   private static Duration duration;
   private static final List<Future<?>> testTasks = new ArrayList<>();
   private static Supplier<Boolean> completionChecker = null;
-  private static long endTime;
+  private static long endTime = -1;
   private static ChaosScheduler chaosScheduler;
   private static SimulationMetrics metrics = new SimulationMetrics();
   private static int lastPicked = 0;
@@ -121,23 +119,30 @@ public class AgentSimulation {
   private AgentSimulation() {}
 
   public static void main() {
-    Duration simulationTimeDuration = Duration.of(30, ChronoUnit.SECONDS);
-    String duration = System.getProperty("simulationTimeDuration");
-    if (duration != null && !duration.isBlank()) {
-      try {
-        simulationTimeDuration = Duration.parse(duration);
-      } catch (DateTimeParseException e) {
-        e.printStackTrace();
+    System.err.println("Simulation started.");
+    try {
+      String duration = System.getProperty("simulationTimeDuration");
+      if (duration != null && !duration.isBlank()) {
+
+        start(Duration.parse(duration), System.getProperty("workLog"));
       }
+      start(System.getProperty("workLog"));
+    } catch (Exception e) {
+      e.printStackTrace();
     }
-    start(simulationTimeDuration, System.getProperty("workLog"));
+    System.err.println("Simulation finished.");
   }
 
   public static void start(Duration simulationTimeDuration, String previousWorkLog) {
-    //    AgentSimulation.reset();
-    AgentSimulation.previousWorkLog = previousWorkLog;
+
     AgentSimulation.duration = simulationTimeDuration;
     endTime = SimulationTime.TIME.get() + duration.toMillis();
+    start(previousWorkLog);
+  }
+
+  public static void start(String previousWorkLog) {
+    //    AgentSimulation.reset();
+    AgentSimulation.previousWorkLog = previousWorkLog;
     SimulationThreads.WORK_QUEUE.add(AgentSimulation::tick);
     metrics = new SimulationMetrics(Path.of("target", SimulationRandom.SEED + ".csv"));
     metrics.registerMetrics("time", SimulationTime.TIME::get);
@@ -158,13 +163,13 @@ public class AgentSimulation {
 
   private static void tick() {
     SimulationTime.TIME.addAndGet(1000);
-    if (SimulationTime.TIME.get() < endTime) {
+    if (endTime < 0 || SimulationTime.TIME.get() < endTime) {
       SimulationThreads.WORK_QUEUE.add(AgentSimulation::tick);
     }
   }
 
   private static boolean isDone() {
-    if (SimulationTime.TIME.get() >= endTime) {
+    if (endTime >= 0 && SimulationTime.TIME.get() >= endTime) {
       return true;
     }
     if (completionChecker != null) {

@@ -48,7 +48,7 @@
             <groupId>org.determinism4j</groupId>
             <artifactId>determinism4j-agent</artifactId>
             <version>${project.version}</version>
-<!--            <scope>provided</scope>-->
+            <scope>provided</scope>
         </dependency>
     </dependencies>
     <build>
@@ -97,11 +97,13 @@
                 -->
                 <configuration>
 <!--                    -agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:5005-->
+                    <!--
+                    -DskipClasses=com/intellij/rt/junit/JUnitStarter,org/apache/maven/surefire/api/util/internal/DaemonThreadFactory
+                    -->
                     <argLine>
-<!--                        -DskipClasses=com/intellij/rt/junit/JUnitStarter,org/apache/maven/surefire/api/util/internal/DaemonThreadFactory-->
-<!--                        &#45;&#45;add-opens java.base/java.util=ALL-UNNAMED-->
-<!--                        &#45;&#45;add-opens java.base/java.lang=ALL-UNNAMED-->
-<!--                        -javaagent:${org.determinism4j:determinism4j-agent:jar}-->
+                        --add-opens java.base/java.util=ALL-UNNAMED
+                        --add-opens java.base/java.lang=ALL-UNNAMED
+                        -javaagent:${org.determinism4j:determinism4j-agent:jar}
                     </argLine>
                 </configuration>
             </plugin>

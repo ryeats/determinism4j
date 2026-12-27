@@ -15,6 +15,8 @@
  */
 package org.determinism4j.agent;
 
+import org.determinism4j.sim.AgentSimulation;
+
 public final class MainTemplates {
 
   // 1. static void main(String[] args)
@@ -34,6 +36,7 @@ public final class MainTemplates {
                 }
               })
           .join();
+      AgentSimulation.setCompletionChecker(() -> true);
     }
 
     @SuppressWarnings("unchecked")
@@ -59,6 +62,7 @@ public final class MainTemplates {
                 }
               })
           .join();
+      AgentSimulation.setCompletionChecker(() -> true);
     }
 
     @SuppressWarnings("unchecked")
@@ -84,6 +88,7 @@ public final class MainTemplates {
                 }
               })
           .join();
+      AgentSimulation.setCompletionChecker(() -> true);
     }
 
     @SuppressWarnings("unchecked")
@@ -109,6 +114,7 @@ public final class MainTemplates {
                 }
               })
           .join();
+      AgentSimulation.setCompletionChecker(() -> true);
     }
 
     @SuppressWarnings("unchecked")

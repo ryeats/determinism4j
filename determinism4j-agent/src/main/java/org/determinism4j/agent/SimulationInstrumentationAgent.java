@@ -145,10 +145,8 @@ public class SimulationInstrumentationAgent implements ClassFileTransformer {
         }
       }
     }
-    if (!System.getProperties().contains("skipSimulationLoop")) {
-      Thread simulationLoop = Thread.ofPlatform().unstarted(AgentSimulation::main);
-      simulationLoop.setDaemon(true);
-      simulationLoop.start();
+    if (System.getProperty("skipSimulationLoop") == null) {
+      Thread.ofPlatform().daemon(true).name("Simulation-Loop").start(AgentSimulation::main);
     }
   }
 

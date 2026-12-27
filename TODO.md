@@ -64,16 +64,15 @@ Project Priorities:
 - [x] implement chaos scheduler
 - [x] implement network chaos
 - [x] wrap main thread in virtual thread
+- [ ] Fix Awaitility hanging
 - [ ] create some simple examples with chaos and multiple nodes
 - [ ] figure out rare hangs when closing scheduled executors
 - [ ] cleanup TODO's
 - [ ] use the more detailed determinismStats
 - [ ] README.md describe why you would use this library and then give some quick examples
-- [ ] create github repo
-- [ ] see if switch to java.lang.classfile API is simpler
+- [ ] see if switch to java.lang.classfile API is simpler than asm
 - [ ] figure out best way to instrument default file system
 - [ ] Java 27+ way to instrument SocketImpl
-- [ ] ring or binary tree cluster
 
 Interesting things to do in the future
 - [ ] Java coverage guided fuzz testing https://github.com/rohanpadhye/jqf
